@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { formatShortCurrency } from "@/lib/utils";
 
 interface CashflowDataPoint {
   month: string;
@@ -44,7 +45,7 @@ export function CashflowChart({ data }: CashflowChartProps) {
   };
 
   return (
-    <div className="w-full h-[300px] lg:h-[350px]">
+    <div className="w-full h-[300px] lg:h-[350px] print:h-[350px]">
       <ResponsiveContainer width="100%" height="100%" debounce={120}>
         <ComposedChart
           data={dataWithNet}
@@ -72,7 +73,7 @@ export function CashflowChart({ data }: CashflowChartProps) {
             axisLine={false}
             tickLine={false}
             tick={{ fill: colors.text, fontSize: 12 }}
-            tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+            tickFormatter={formatShortCurrency}
             dx={-10}
           />
           <Tooltip

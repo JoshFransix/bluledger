@@ -156,6 +156,7 @@ export default function DashboardPage() {
           <button
             onClick={() => setShowFilters(!showFilters)}
             aria-expanded={showFilters}
+            aria-label="Filters"
             className="flex items-center gap-2 px-4 py-2 rounded-lg 
                            bg-secondary hover:bg-secondary/80 transition-colors text-sm font-medium"
           >
@@ -169,6 +170,7 @@ export default function DashboardPage() {
           </button>
           <button
             onClick={handleExport}
+            aria-label="Export"
             disabled={shown.length === 0}
             className="flex items-center gap-2 px-4 py-2 rounded-lg 
                            bg-primary text-primary-foreground hover:bg-primary/90 

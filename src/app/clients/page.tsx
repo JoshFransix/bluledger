@@ -19,7 +19,7 @@ import { cn, errorMessage, formatCurrency, formatDate } from "@/lib/utils";
 import type { Client } from "@/types/api";
 
 const heading =
-  "px-6 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground";
+  "px-2 py-3 text-xs first:pl-4 sm:px-6 sm:first:pl-6 font-semibold uppercase tracking-wider text-muted-foreground";
 const iconButton =
   "rounded-lg p-2.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
@@ -120,11 +120,13 @@ export default function ClientsPage() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-sm">
+              <table className="w-full sm:min-w-[680px] text-sm">
                 <thead>
                   <tr className="border-b border-border text-left">
                     <th className={heading}>Client</th>
-                    <th className={heading}>Last payment</th>
+                    <th className={cn(heading, "hidden sm:table-cell")}>
+                      Last payment
+                    </th>
                     <th className={heading}>Status</th>
                     <th className={cn(heading, "text-right")}>Received</th>
                     {canEdit && (
@@ -142,16 +144,16 @@ export default function ClientsPage() {
                         key={client.id}
                         className="border-b border-border/50 transition-colors last:border-0 hover:bg-secondary/30"
                       >
-                        <td className="px-6 py-4">
+                        <td className="py-4 pl-4 pr-2 sm:px-6">
                           <p className="font-medium">{client.name}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="hidden text-xs text-muted-foreground sm:block">
                             {client.email}
                           </p>
                         </td>
-                        <td className="px-6 py-4 text-muted-foreground">
+                        <td className="hidden px-6 py-4 text-muted-foreground sm:table-cell">
                           {paid ? formatDate(paid.last) : "None yet"}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-2 py-4 sm:px-6">
                           <Hint
                             label={client.isActive ? "Deactivate" : "Activate"}
                             isDisabled={!canEdit}
@@ -171,11 +173,11 @@ export default function ClientsPage() {
                             </button>
                           </Hint>
                         </td>
-                        <td className="px-6 py-4 text-right font-semibold">
+                        <td className="px-2 py-4 text-right font-semibold sm:px-6">
                           {formatCurrency(paid?.total ?? 0)}
                         </td>
                         {canEdit && (
-                          <td className="px-6 py-4">
+                          <td className="px-2 py-4 sm:px-6">
                             <div className="flex justify-end gap-1">
                               <Hint label="Edit">
                                 <button

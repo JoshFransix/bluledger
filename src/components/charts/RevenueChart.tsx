@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { formatShortCurrency } from "@/lib/utils";
 import type { MonthPoint } from "@/lib/finance";
 
 interface RevenueChartProps {
@@ -32,9 +33,10 @@ export function RevenueChart({ data }: RevenueChartProps) {
   };
 
   return (
-    <div className="w-full h-[300px] lg:h-[350px]">
+    <div className="w-full h-[300px] lg:h-[350px] print:h-[350px]">
       <ResponsiveContainer width="100%" height="100%" debounce={120}>
         <AreaChart
+          key={String(hasTarget)}
           data={data}
           margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
         >
@@ -64,7 +66,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
             axisLine={false}
             tickLine={false}
             tick={{ fill: colors.text, fontSize: 12 }}
-            tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+            tickFormatter={formatShortCurrency}
             dx={-10}
           />
           <Tooltip

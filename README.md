@@ -8,6 +8,9 @@ Next.js frontend for BluLedger financial management system.
 - **Multi-tenancy**: Organization-based data isolation and management
 - **Account Management**: Track multiple accounts with different currencies and types
 - **Transaction Tracking**: Income, expense, and transfer transaction management
+- **Clients**: Link income to the people who pay you and see totals per client
+- **Targets and budgets**: Monthly goals drawn on the charts, with alerts when a month goes over
+- **Reports**: Filter by period and account, print or save as PDF
 - **Authentication**: Secure JWT-based authentication with automatic token refresh
 - **Responsive Design**: Beautiful UI with smooth animations and dark mode support
 

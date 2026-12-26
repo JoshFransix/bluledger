@@ -47,7 +47,7 @@ export function ExpensesCategoryChart({ data }: ExpensesCategoryChartProps) {
   }));
 
   return (
-    <div className="w-full h-[300px] lg:h-[350px]">
+    <div className="w-full h-[300px] lg:h-[350px] print:h-[350px]">
       <ResponsiveContainer width="100%" height="100%" debounce={120}>
         <PieChart>
           <Pie

@@ -199,7 +199,7 @@ export default function ReportsPage() {
 
             {/* Revenue Analysis */}
             <section className="mb-6 lg:mb-8">
-              <Card>
+              <Card className="break-inside-avoid">
                 <CardHeader>
                   <CardTitle>Revenue Analysis</CardTitle>
                   <CardDescription>
@@ -218,7 +218,7 @@ export default function ReportsPage() {
 
             {/* Expenses Grid */}
             <section className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6 mb-6 lg:mb-8">
-              <Card>
+              <Card className="break-inside-avoid">
                 <CardHeader>
                   <CardTitle>Expenses vs Budget</CardTitle>
                   <CardDescription>
@@ -234,7 +234,7 @@ export default function ReportsPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="break-inside-avoid">
                 <CardHeader>
                   <CardTitle>Expenses by Category</CardTitle>
                   <CardDescription>
@@ -254,7 +254,7 @@ export default function ReportsPage() {
 
             {/* Cashflow */}
             <section>
-              <Card>
+              <Card className="break-inside-avoid">
                 <CardHeader>
                   <CardTitle>Cash Flow Analysis</CardTitle>
                   <CardDescription>

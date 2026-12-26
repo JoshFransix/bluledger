@@ -31,6 +31,16 @@ export function formatDate(date: Date | string): string {
   }).format(d);
 }
 
+const shortCurrency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+export const formatShortCurrency = (value: number) =>
+  shortCurrency.format(value);
+
 /** For a plain YYYY-MM-DD day, whatever the time zone. */
 export function formatDay(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
