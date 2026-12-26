@@ -16,6 +16,7 @@ import {
   Tab,
 } from "@heroui/react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { ClientSelect } from "@/components/ui/ClientSelect";
 import { Hint } from "@/components/ui/Hint";
 import { ConfirmationModal } from "./ConfirmationModal";
 
@@ -62,6 +63,7 @@ export function ViewEditTransactionModal({
   const [toAccountId, setToAccountId] = useState(
     initialTransaction?.toAccountId || ""
   );
+  const [clientId, setClientId] = useState(initialTransaction?.clientId || "");
 
   useEffect(() => {
     if (initialTransaction) {
@@ -76,6 +78,7 @@ export function ViewEditTransactionModal({
       );
       setFromAccountId(initialTransaction.fromAccountId || "");
       setToAccountId(initialTransaction.toAccountId || "");
+      setClientId(initialTransaction.clientId || "");
     }
   }, [initialTransaction]);
 
@@ -102,8 +105,8 @@ export function ViewEditTransactionModal({
       const updateData: any = {
         type,
         amount: parseFloat(amount),
-        description: description.trim() || undefined,
-        category: category.trim() || undefined,
+        description: description.trim(),
+        category: category.trim(),
         date: new Date(date).toISOString(),
       };
 
@@ -112,6 +115,10 @@ export function ViewEditTransactionModal({
       }
       if (type === "INCOME" || type === "TRANSFER") {
         updateData.toAccountId = toAccountId || undefined;
+      }
+
+      if (type === "INCOME") {
+        updateData.clientId = clientId || null;
       }
 
       await updateTransaction({
@@ -346,6 +353,10 @@ export function ViewEditTransactionModal({
                         </Select>
                       )}
 
+                      {type === "INCOME" && (
+                        <ClientSelect value={clientId} onChange={setClientId} />
+                      )}
+
                       <Input
                         type="text"
                         label="Category"
@@ -427,6 +438,17 @@ export function ViewEditTransactionModal({
                             </p>
                             <p className="font-medium">
                               {initialTransaction.category}
+                            </p>
+                          </div>
+                        )}
+
+                        {initialTransaction.client && (
+                          <div>
+                            <p className="text-sm text-muted-foreground mb-1">
+                              Client
+                            </p>
+                            <p className="font-medium">
+                              {initialTransaction.client.name}
                             </p>
                           </div>
                         )}

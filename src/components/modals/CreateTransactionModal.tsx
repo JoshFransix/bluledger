@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useAccounts } from "@/hooks/useAccounts";
+import { ClientSelect } from "@/components/ui/ClientSelect";
 import { X } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
 import {
@@ -47,6 +48,7 @@ export function CreateTransactionModal({
   const [amount, setAmount] = useState("");
   const [fromAccountId, setFromAccountId] = useState(defaultAccountId || "");
   const [toAccountId, setToAccountId] = useState(defaultAccountId || "");
+  const [clientId, setClientId] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
@@ -79,6 +81,8 @@ export function CreateTransactionModal({
           transactionType === "INCOME" ? undefined : fromAccountId || undefined,
         toAccountId:
           transactionType === "EXPENSE" ? undefined : toAccountId || undefined,
+        clientId:
+          transactionType === "INCOME" ? clientId || undefined : undefined,
       });
 
       onSuccess?.();
@@ -87,6 +91,7 @@ export function CreateTransactionModal({
       setAmount("");
       setFromAccountId("");
       setToAccountId("");
+      setClientId("");
       setCategory("");
       setDescription("");
       setDate(new Date().toISOString().split("T")[0]);
@@ -266,6 +271,10 @@ export function CreateTransactionModal({
                       </SelectItem>
                     ))}
                   </Select>
+                )}
+
+                {transactionType === "INCOME" && (
+                  <ClientSelect value={clientId} onChange={setClientId} />
                 )}
 
                 {transactionType === "TRANSFER" && (

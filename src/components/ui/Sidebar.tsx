@@ -13,6 +13,7 @@ import {
   ChevronsUpDown,
   Check,
   Plus,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ interface NavLink {
 const mainNavItems: NavLink[] = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { title: "Transactions", href: "/transactions", icon: CreditCard },
+  { title: "Clients", href: "/clients", icon: Users },
   { title: "Reports", href: "/reports", icon: FileBarChart },
 ];
 

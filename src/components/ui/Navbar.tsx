@@ -15,6 +15,7 @@ import { SearchModal } from "./SearchModal";
 import { NotificationPanel } from "./NotificationPanel";
 import { Hint } from "./Hint";
 import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -41,6 +42,7 @@ export function Navbar({
   title = "Dashboard",
 }: NavbarProps) {
   const { user, logout } = useAuth();
+  const { unread } = useNotifications();
   const router = useRouter();
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -85,7 +87,7 @@ export function Navbar({
       <header
         className="h-16 bg-card/80 backdrop-blur-xl border-b border-border 
                  flex items-center justify-between px-4 lg:px-6
-                 sticky top-0 z-40"
+                 sticky top-0 z-40 print:hidden"
       >
         {/* Left Section */}
         <div className="flex items-center gap-4">
@@ -142,10 +144,14 @@ export function Navbar({
               type="button"
               onClick={() => setShowNotifications(true)}
               className="relative p-2.5 rounded-lg hover:bg-secondary transition-colors"
-              aria-label="Notifications"
+              aria-label={
+                unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
+              }
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full" />
+              {unread > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full" />
+              )}
             </button>
           </Hint>
 

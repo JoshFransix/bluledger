@@ -12,18 +12,20 @@ import {
   Legend,
   Cell,
 } from "recharts";
-import type { ExpensesDataPoint } from "@/data/expenses";
+import type { MonthPoint } from "@/lib/finance";
 
 interface ExpensesChartProps {
-  data: ExpensesDataPoint[];
+  data: Pick<MonthPoint, "month" | "expenses" | "budget">[];
 }
 
 export function ExpensesChart({ data }: ExpensesChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const hasBudget = data.some(({ budget }) => budget !== null);
 
   const colors = {
-    expenses: "#EF4444",
+    expenses: "#3B82F6",
+    overBudget: "#EF4444",
     budget: "#F59E0B",
     grid: isDark ? "rgba(148, 163, 184, 0.1)" : "rgba(148, 163, 184, 0.2)",
     text: isDark ? "#94A3B8" : "#64748B",
@@ -90,17 +92,16 @@ export function ExpensesChart({ data }: ExpensesChartProps) {
               </span>
             )}
           />
-          <Bar
-            dataKey="budget"
-            fill={colors.budget}
-            radius={[4, 4, 0, 0]}
-            animationDuration={700}
-            animationEasing="ease-out"
-          >
-            {data.map((_, index) => (
-              <Cell key={`budget-${index}`} fillOpacity={0.6} />
-            ))}
-          </Bar>
+          {hasBudget && (
+            <Bar
+              dataKey="budget"
+              fill={colors.budget}
+              fillOpacity={0.5}
+              radius={[4, 4, 0, 0]}
+              animationDuration={700}
+              animationEasing="ease-out"
+            />
+          )}
           <Bar
             dataKey="expenses"
             fill={colors.expenses}
@@ -111,7 +112,11 @@ export function ExpensesChart({ data }: ExpensesChartProps) {
             {data.map((entry, index) => (
               <Cell
                 key={`expenses-${index}`}
-                fill={entry.expenses > entry.budget ? "#EF4444" : "#22C55E"}
+                fill={
+                  entry.budget !== null && entry.expenses > entry.budget
+                    ? colors.overBudget
+                    : colors.expenses
+                }
               />
             ))}
           </Bar>

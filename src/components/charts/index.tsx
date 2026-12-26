@@ -1,8 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { RevenueDataPoint } from "@/data/revenue";
-import type { ExpensesDataPoint } from "@/data/expenses";
 
 function ChartSkeleton() {
   return (
@@ -39,6 +37,3 @@ export const DynamicExpensesCategoryChart = dynamic(
     ),
   { ssr: false, loading: () => <ChartSkeleton /> }
 );
-
-// Re-export types for convenience
-export type { RevenueDataPoint, ExpensesDataPoint };

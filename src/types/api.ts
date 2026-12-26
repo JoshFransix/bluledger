@@ -27,7 +27,7 @@ export interface User {
 export interface Organization {
   id: string;
   name: string;
-  role: 'admin' | 'member' | 'viewer';
+  role: "admin" | "member" | "viewer";
   createdAt: string;
   updatedAt: string;
 }
@@ -37,7 +37,12 @@ export interface CreateOrganizationDto {
 }
 
 // Account Types
-export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+export type AccountType =
+  | "ASSET"
+  | "LIABILITY"
+  | "EQUITY"
+  | "REVENUE"
+  | "EXPENSE";
 
 export interface Account {
   id: string;
@@ -69,7 +74,7 @@ export interface UpdateAccountDto {
 }
 
 // Transaction Types
-export type TransactionType = 'INCOME' | 'EXPENSE' | 'TRANSFER';
+export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
 
 export interface Transaction {
   id: string;
@@ -85,6 +90,8 @@ export interface Transaction {
   toAccountId: string | null;
   fromAccount?: { id: string; name: string } | null;
   toAccount?: { id: string; name: string } | null;
+  clientId?: string | null;
+  client?: { id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -99,6 +106,7 @@ export interface CreateTransactionDto {
   tags?: string[];
   fromAccountId?: string;
   toAccountId?: string;
+  clientId?: string | null;
 }
 
 export interface UpdateTransactionDto {
@@ -111,4 +119,48 @@ export interface UpdateTransactionDto {
   tags?: string[];
   fromAccountId?: string;
   toAccountId?: string;
+  clientId?: string | null;
+}
+
+// Client Types
+export interface Client {
+  id: string;
+  name: string;
+  email: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface SaveClientDto {
+  name?: string;
+  email?: string | null;
+  isActive?: boolean;
+}
+
+// Goal Types
+export interface MonthlyGoal {
+  /** YYYY-MM. The goal holds from here until a later one replaces it. */
+  month: string;
+  revenueTarget: string | null;
+  expenseBudget: string | null;
+}
+
+export interface SetGoalDto {
+  revenueTarget: number | null;
+  expenseBudget: number | null;
+}
+
+// Notification Types
+export interface AppNotification {
+  id: string;
+  kind: "ENTRY" | "LOW_BALANCE" | "OVER_BUDGET";
+  title: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface NotificationList {
+  unread: number;
+  items: AppNotification[];
 }

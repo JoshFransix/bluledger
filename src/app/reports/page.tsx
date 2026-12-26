@@ -18,15 +18,21 @@ import {
 } from "@/components/charts";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useAccounts } from "@/hooks/useAccounts";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { Download, FileBarChart } from "lucide-react";
+import { Button } from "@heroui/react";
+import { LedgerFilterBar } from "@/components/ui/LedgerFilterBar";
+import { useGoals } from "@/hooks/useGoals";
+import { useLedgerFilters } from "@/hooks/useLedgerFilters";
 import {
-  Download,
-  Calendar,
-  ChevronDown,
-  FileBarChart,
-  Plus,
-} from "lucide-react";
-import { DateRangePicker, Button } from "@heroui/react";
+  byMonth,
+  forAccount,
+  percentChange,
+  rangeBefore,
+  totals,
+  within,
+} from "@/lib/finance";
+import { cn, formatDay } from "@/lib/utils";
 
 function ChartSkeleton() {
   return (
@@ -34,157 +40,55 @@ function ChartSkeleton() {
   );
 }
 
+/** Printed in light colours, because browsers leave dark backgrounds out. */
+function printReport() {
+  const { classList } = document.documentElement;
+  const wasDark = classList.contains("dark");
+  if (wasDark) {
+    classList.replace("dark", "light");
+    window.addEventListener(
+      "afterprint",
+      () => classList.replace("light", "dark"),
+      { once: true }
+    );
+  }
+  window.print();
+}
+
 export default function ReportsPage() {
   const { transactions, isLoading: transactionsLoading } = useTransactions();
-  const { accounts, isLoading: accountsLoading } = useAccounts();
-  const [dateRange, setDateRange] = useState<{
-    start: any;
-    end: any;
-  } | null>(null);
+  const { isLoading: accountsLoading } = useAccounts();
+  const { goals } = useGoals();
+  const { filters, range, active, change, reset } = useLedgerFilters("12m");
 
-  // Filter transactions by date range
-  const filteredTransactions = useMemo(() => {
-    if (!dateRange?.start || !dateRange?.end) return transactions;
+  const inAccount = useMemo(
+    () => forAccount(transactions, filters.accountId),
+    [transactions, filters.accountId]
+  );
+  const filteredTransactions = useMemo(
+    () => within(inAccount, range),
+    [inAccount, range]
+  );
+  const months = useMemo(
+    // Goals are for the whole organization, so one account is not measured against them.
+    () => byMonth(inAccount, range, filters.accountId ? [] : goals),
+    [inAccount, range, goals, filters.accountId]
+  );
 
-    const startDate = new Date(
-      dateRange.start.year,
-      dateRange.start.month - 1,
-      dateRange.start.day
-    );
-    const endDate = new Date(
-      dateRange.end.year,
-      dateRange.end.month - 1,
-      dateRange.end.day
-    );
-
-    return transactions.filter((t: any) => {
-      const txDate = new Date(t.date);
-      return txDate >= startDate && txDate <= endDate;
-    });
-  }, [transactions, dateRange]);
-
-  // Calculate summary statistics from real data
-  const summaryStats = useMemo(() => {
-    const now = new Date();
-    const lastYear = new Date(
-      now.getFullYear() - 1,
-      now.getMonth(),
-      now.getDate()
-    );
-
-    const currentYearTransactions = filteredTransactions.filter(
-      (t: any) => new Date(t.date) >= lastYear
-    );
-    const previousYearStart = new Date(lastYear);
-    previousYearStart.setFullYear(previousYearStart.getFullYear() - 1);
-    const previousYearTransactions = filteredTransactions.filter(
-      (t: any) =>
-        new Date(t.date) >= previousYearStart && new Date(t.date) < lastYear
-    );
-
-    const currentRevenue = currentYearTransactions
-      .filter((t: any) => t.type === "INCOME")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const previousRevenue = previousYearTransactions
-      .filter((t: any) => t.type === "INCOME")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const currentExpenses = currentYearTransactions
-      .filter((t: any) => t.type === "EXPENSE")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const previousExpenses = previousYearTransactions
-      .filter((t: any) => t.type === "EXPENSE")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const netProfit = currentRevenue - currentExpenses;
-    const previousNetProfit = previousRevenue - previousExpenses;
-    const profitMargin =
-      currentRevenue > 0 ? (netProfit / currentRevenue) * 100 : 0;
-    const previousProfitMargin =
-      previousRevenue > 0 ? (previousNetProfit / previousRevenue) * 100 : 0;
-
-    return {
-      revenue: {
-        value: currentRevenue,
-        change:
-          previousRevenue > 0
-            ? ((currentRevenue - previousRevenue) / previousRevenue) * 100
-            : 0,
-      },
-      expenses: {
-        value: currentExpenses,
-        change:
-          previousExpenses > 0
-            ? ((currentExpenses - previousExpenses) / previousExpenses) * 100
-            : 0,
-      },
-      netProfit: {
-        value: netProfit,
-        change:
-          previousNetProfit > 0
-            ? ((netProfit - previousNetProfit) / previousNetProfit) * 100
-            : 0,
-      },
-      profitMargin: {
-        value: profitMargin,
-        change: profitMargin - previousProfitMargin,
-      },
-    };
-  }, [filteredTransactions]);
-
-  // Prepare revenue chart data
-  const revenueData = useMemo(() => {
-    const monthlyData: Record<string, number> = {};
-    filteredTransactions
-      .filter((t: any) => t.type === "INCOME")
-      .forEach((t: any) => {
-        const date = new Date(t.date);
-        const monthKey = date.toLocaleString("default", { month: "short" });
-        monthlyData[monthKey] =
-          (monthlyData[monthKey] || 0) + parseFloat(t.amount);
-      });
-
-    return Object.entries(monthlyData)
-      .map(([month, value]) => ({
-        month,
-        revenue: value,
-        target: value * 1.1, // 10% above actual as target
-      }))
-      .slice(-12);
-  }, [filteredTransactions]);
-
-  // Prepare expenses chart data
-  const expensesData = useMemo(() => {
-    const monthlyData: Record<string, { expenses: number; budget: number }> =
-      {};
-    filteredTransactions
-      .filter((t: any) => t.type === "EXPENSE")
-      .forEach((t: any) => {
-        const date = new Date(t.date);
-        const monthKey = date.toLocaleString("default", { month: "short" });
-        if (!monthlyData[monthKey]) {
-          monthlyData[monthKey] = { expenses: 0, budget: 0 };
-        }
-        monthlyData[monthKey].expenses += parseFloat(t.amount);
-        monthlyData[monthKey].budget = monthlyData[monthKey].expenses * 1.15; // 15% buffer
-      });
-
-    return Object.entries(monthlyData)
-      .map(([month, data]) => ({ month, ...data }))
-      .slice(-12);
-  }, [filteredTransactions]);
+  const now = totals(filteredTransactions);
+  const before = totals(within(inAccount, rangeBefore(range)));
+  const marginOf = ({ profit, revenue }: typeof now) =>
+    revenue > 0 ? (profit / revenue) * 100 : 0;
 
   // Prepare expenses by category
   const expensesByCategory = useMemo(() => {
     const categoryData: Record<string, number> = {};
     filteredTransactions
-      .filter((t: any) => t.type === "EXPENSE")
-      .forEach((t: any) => {
+      .filter((t) => t.type === "EXPENSE")
+      .forEach((t) => {
         const category = t.category || "Uncategorized";
         categoryData[category] =
-          (categoryData[category] || 0) + parseFloat(t.amount);
+          (categoryData[category] || 0) + Number(t.amount);
       });
 
     const totalExpenses = Object.values(categoryData).reduce(
@@ -202,39 +106,8 @@ export default function ReportsPage() {
       .slice(0, 6); // Top 6 categories
   }, [filteredTransactions]);
 
-  // Prepare cashflow chart data
-  const cashflowData = useMemo(() => {
-    const monthlyData: Record<
-      string,
-      { month: string; inflow: number; outflow: number; net: number }
-    > = {};
-    filteredTransactions.forEach((t: any) => {
-      const date = new Date(t.date);
-      const monthKey = date.toLocaleString("default", { month: "short" });
-
-      if (!monthlyData[monthKey]) {
-        monthlyData[monthKey] = {
-          month: monthKey,
-          inflow: 0,
-          outflow: 0,
-          net: 0,
-        };
-      }
-
-      if (t.type === "INCOME") {
-        monthlyData[monthKey].inflow += parseFloat(t.amount);
-      } else if (t.type === "EXPENSE") {
-        monthlyData[monthKey].outflow += parseFloat(t.amount);
-      }
-    });
-
-    return Object.values(monthlyData)
-      .map((d) => ({ ...d, net: d.inflow - d.outflow }))
-      .slice(-12);
-  }, [filteredTransactions]);
-
   const isLoading = transactionsLoading || accountsLoading;
-  const hasData = filteredTransactions.length > 0;
+  const hasData = transactions.length > 0;
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -243,57 +116,30 @@ export default function ReportsPage() {
     }).format(value);
   };
 
-  const formatPercent = (value: number) => {
-    return `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
-  };
-
   return (
     <DashboardLayout title="Reports">
       <PageTransition>
         <PageHeader
           title="Financial Reports"
-          description="Detailed analytics and insights from your real transaction data"
+          description={`${formatDay(range.from)} to ${formatDay(range.to)}`}
         >
-          <div className="flex flex-wrap items-center gap-2">
-            {/* <Button
-              startContent={<Plus className="w-4 h-4" />}
-              color="default"
-              variant="bordered"
-              size="sm"
-            >
-              Add Account
-            </Button> */}
-            <DateRangePicker
-              label="Date Range"
-              variant="bordered"
-              value={dateRange}
-              onChange={setDateRange}
-              showMonthAndYearPickers
-              visibleMonths={2}
-              classNames={{
-                base: "max-w-xs",
-                input: "text-sm",
-              }}
-            />
-            {dateRange && (
-              <Button
-                size="sm"
-                variant="flat"
-                onPress={() => setDateRange(null)}
-              >
-                Clear Filter
-              </Button>
-            )}
-            <Button
-              startContent={<Download className="w-4 h-4" />}
-              color="primary"
-              size="sm"
-              isDisabled
-            >
-              <span className="hidden sm:inline">Export PDF</span>
-            </Button>
-          </div>
+          <Button
+            startContent={<Download className="w-4 h-4" />}
+            color="primary"
+            className="print:hidden"
+            isDisabled={isLoading || !hasData}
+            onPress={printReport}
+          >
+            Print or save as PDF
+          </Button>
         </PageHeader>
+
+        <LedgerFilterBar
+          filters={filters}
+          active={active}
+          onChange={change}
+          onReset={reset}
+        />
 
         {!isLoading && !hasData ? (
           <div className="flex items-center justify-center min-h-[500px]">
@@ -323,27 +169,29 @@ export default function ReportsPage() {
                 <>
                   <SummaryCard
                     title="Total Revenue"
-                    value={formatCurrency(summaryStats.revenue.value)}
-                    change={formatPercent(summaryStats.revenue.change)}
-                    positive={summaryStats.revenue.change >= 0}
+                    value={formatCurrency(now.revenue)}
+                    change={percentChange(now.revenue, before.revenue)}
                   />
                   <SummaryCard
                     title="Total Expenses"
-                    value={formatCurrency(summaryStats.expenses.value)}
-                    change={formatPercent(summaryStats.expenses.change)}
-                    positive={summaryStats.expenses.change <= 0}
+                    value={formatCurrency(now.expenses)}
+                    change={percentChange(now.expenses, before.expenses)}
+                    lowerIsBetter
                   />
                   <SummaryCard
                     title="Net Profit"
-                    value={formatCurrency(summaryStats.netProfit.value)}
-                    change={formatPercent(summaryStats.netProfit.change)}
-                    positive={summaryStats.netProfit.change >= 0}
+                    value={formatCurrency(now.profit)}
+                    change={percentChange(now.profit, before.profit)}
                   />
                   <SummaryCard
                     title="Profit Margin"
-                    value={`${summaryStats.profitMargin.value.toFixed(1)}%`}
-                    change={formatPercent(summaryStats.profitMargin.change)}
-                    positive={summaryStats.profitMargin.change >= 0}
+                    value={`${marginOf(now).toFixed(1)}%`}
+                    change={
+                      before.revenue > 0
+                        ? marginOf(now) - marginOf(before)
+                        : null
+                    }
+                    unit=" points"
                   />
                 </>
               )}
@@ -355,15 +203,14 @@ export default function ReportsPage() {
                 <CardHeader>
                   <CardTitle>Revenue Analysis</CardTitle>
                   <CardDescription>
-                    Monthly revenue from your income transactions over the past
-                    year
+                    Income by month, against your target if you have set one
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {isLoading ? (
                     <ChartSkeleton />
                   ) : (
-                    <DynamicRevenueChart data={revenueData} />
+                    <DynamicRevenueChart data={months} />
                   )}
                 </CardContent>
               </Card>
@@ -375,14 +222,14 @@ export default function ReportsPage() {
                 <CardHeader>
                   <CardTitle>Expenses vs Budget</CardTitle>
                   <CardDescription>
-                    Track spending with estimated budgets based on your data
+                    Red months went over the budget you set
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {isLoading ? (
                     <ChartSkeleton />
                   ) : (
-                    <DynamicExpensesChart data={expensesData} />
+                    <DynamicExpensesChart data={months} />
                   )}
                 </CardContent>
               </Card>
@@ -419,7 +266,13 @@ export default function ReportsPage() {
                   {isLoading ? (
                     <ChartSkeleton />
                   ) : (
-                    <DynamicCashflowChart data={cashflowData} />
+                    <DynamicCashflowChart
+                      data={months.map(({ month, revenue, expenses }) => ({
+                        month,
+                        inflow: revenue,
+                        outflow: expenses,
+                      }))}
+                    />
                   )}
                 </CardContent>
               </Card>
@@ -434,22 +287,40 @@ export default function ReportsPage() {
 interface SummaryCardProps {
   title: string;
   value: string;
-  change: string;
-  positive: boolean;
+  /** Null when there is no earlier period to compare with. */
+  change: number | null;
+  unit?: string;
+  lowerIsBetter?: boolean;
 }
 
-function SummaryCard({ title, value, change, positive }: SummaryCardProps) {
+function SummaryCard({
+  title,
+  value,
+  change,
+  unit = "%",
+  lowerIsBetter = false,
+}: SummaryCardProps) {
+  const isGood = change !== null && (lowerIsBetter ? change <= 0 : change >= 0);
   return (
     <Card className="p-4 lg:p-5">
       <p className="text-sm text-muted-foreground mb-1">{title}</p>
       <p className="text-2xl font-bold mb-2">{value}</p>
-      <span
-        className={`text-sm font-medium ${
-          positive ? "text-emerald-600" : "text-rose-600"
-        }`}
-      >
-        {change} from last year
-      </span>
+      {change === null ? (
+        <span className="text-sm text-muted-foreground">
+          No earlier period to compare
+        </span>
+      ) : (
+        <span
+          className={cn(
+            "text-sm font-medium",
+            isGood ? "text-success" : "text-destructive"
+          )}
+        >
+          {change >= 0 ? "+" : ""}
+          {change.toFixed(1)}
+          {unit} from the period before
+        </span>
+      )}
     </Card>
   );
 }

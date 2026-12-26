@@ -1,128 +1,117 @@
 "use client";
 
-import { ArrowUpRight, ArrowDownRight } from "lucide-react";
-import { formatCurrency, getRelativeTime, cn } from "@/lib/utils";
-import type { Transaction } from "@/data/transactions";
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight } from "lucide-react";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import type { Transaction } from "@/types/api";
 
-interface TransactionsTableProps {
+const looks = {
+  INCOME: {
+    icon: ArrowUpRight,
+    color: "bg-success/10 text-success",
+    amount: "text-success",
+    sign: "+",
+    fallback: "Income",
+  },
+  EXPENSE: {
+    icon: ArrowDownRight,
+    color: "bg-destructive/10 text-destructive",
+    amount: "text-foreground",
+    sign: "-",
+    fallback: "Expense",
+  },
+  TRANSFER: {
+    icon: ArrowLeftRight,
+    color: "bg-primary/10 text-primary",
+    amount: "text-muted-foreground",
+    sign: "",
+    fallback: "Transfer",
+  },
+};
+
+const heading =
+  "px-6 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground";
+
+export function TransactionsTable({
+  transactions,
+}: {
   transactions: Transaction[];
-}
+}) {
+  if (transactions.length === 0) {
+    return (
+      <p className="p-6 text-sm text-muted-foreground">
+        No transactions in this period.
+      </p>
+    );
+  }
 
-export function TransactionsTable({ transactions }: TransactionsTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[600px]">
+      <table className="w-full min-w-[600px] text-sm">
         <thead>
-          <tr className="border-b border-border">
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Transaction
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Category
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Date
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Status
-            </th>
-            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Amount
-            </th>
+          <tr className="border-b border-border text-left">
+            <th className={heading}>Transaction</th>
+            <th className={heading}>Category</th>
+            <th className={heading}>Account</th>
+            <th className={heading}>Date</th>
+            <th className={cn(heading, "text-right")}>Amount</th>
           </tr>
         </thead>
         <tbody>
-          {transactions.map((transaction) => (
-            <tr
-              key={transaction.id}
-              className="border-b border-border/50 last:border-0 hover:bg-secondary/30 transition-colors duration-200"
-            >
-              <td className="px-4 py-4">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      "w-9 h-9 rounded-lg flex items-center justify-center",
-                      transaction.type === "income"
-                        ? "bg-success/10"
-                        : "bg-destructive/10"
-                    )}
-                  >
-                    {transaction.type === "income" ? (
-                      <ArrowUpRight className="w-4 h-4 text-success" />
-                    ) : (
-                      <ArrowDownRight className="w-4 h-4 text-destructive" />
-                    )}
+          {transactions.map((transaction) => {
+            const { fromAccount, toAccount, client } = transaction;
+            const look = looks[transaction.type];
+            return (
+              <tr
+                key={transaction.id}
+                className="border-b border-border/50 transition-colors last:border-0 hover:bg-secondary/30"
+              >
+                <td className="px-6 py-4">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                        look.color
+                      )}
+                    >
+                      <look.icon className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="font-medium">
+                        {transaction.description || look.fallback}
+                      </p>
+                      {client && (
+                        <p className="text-xs text-muted-foreground">
+                          {client.name}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-sm">
-                      {transaction.description}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {transaction.id}
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td className="px-4 py-4">
-                <span className="text-sm text-muted-foreground">
-                  {transaction.category}
-                </span>
-              </td>
-              <td className="px-4 py-4">
-                <span className="text-sm text-muted-foreground">
-                  {getRelativeTime(transaction.date)}
-                </span>
-              </td>
-              <td className="px-4 py-4">
-                <StatusBadge status={transaction.status} />
-              </td>
-              <td className="px-4 py-4 text-right">
-                <span
+                </td>
+                <td className="px-6 py-4 text-muted-foreground">
+                  {transaction.category || "Uncategorized"}
+                </td>
+                <td className="px-6 py-4 text-muted-foreground">
+                  {[fromAccount?.name, toAccount?.name]
+                    .filter(Boolean)
+                    .join(" to ")}
+                </td>
+                <td className="whitespace-nowrap px-6 py-4 text-muted-foreground">
+                  {formatDate(transaction.date)}
+                </td>
+                <td
                   className={cn(
-                    "font-semibold text-sm",
-                    transaction.type === "income"
-                      ? "text-success"
-                      : "text-foreground"
+                    "whitespace-nowrap px-6 py-4 text-right font-semibold",
+                    look.amount
                   )}
                 >
-                  {transaction.type === "income" ? "+" : "-"}
-                  {formatCurrency(transaction.amount)}
-                </span>
-              </td>
-            </tr>
-          ))}
+                  {look.sign}
+                  {formatCurrency(Number(transaction.amount))}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
-  );
-}
-
-function StatusBadge({ status }: { status: Transaction["status"] }) {
-  const config = {
-    completed: {
-      label: "Completed",
-      className: "bg-success/10 text-success",
-    },
-    pending: {
-      label: "Pending",
-      className: "bg-warning/10 text-warning",
-    },
-    failed: {
-      label: "Failed",
-      className: "bg-destructive/10 text-destructive",
-    },
-  };
-
-  const { label, className } = config[status];
-
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium",
-        className
-      )}
-    >
-      {label}
-    </span>
   );
 }

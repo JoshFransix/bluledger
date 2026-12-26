@@ -42,7 +42,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
       <OrgAccessLostBanner />
       <div className="min-h-screen bg-background">
         {/* Desktop Sidebar - Fixed */}
-        <div className="hidden lg:block">
+        <div className="hidden lg:block print:hidden">
           <Sidebar isCollapsed={isCollapsed} />
         </div>
 
@@ -76,7 +76,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
 
         {/* Main Content - With padding for fixed sidebar */}
         <div
-          className={`flex flex-col h-screen transition-[padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+          className={`flex flex-col h-screen print:h-auto print:pl-0! transition-[padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
             isCollapsed ? "lg:pl-[73px]" : "lg:pl-64"
           }`}
         >
@@ -86,7 +86,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
             isSidebarCollapsed={isCollapsed}
             title={title}
           />
-          <main className="flex-1 p-4 lg:p-6 xl:p-8 pb-8 lg:pb-12 overflow-y-auto overflow-x-hidden">
+          <main className="flex-1 p-4 lg:p-6 xl:p-8 pb-8 lg:pb-12 overflow-y-auto overflow-x-hidden print:overflow-visible print:p-0">
             {children}
           </main>
         </div>

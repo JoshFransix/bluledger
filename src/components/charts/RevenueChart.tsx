@@ -11,15 +11,16 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import type { RevenueDataPoint } from "@/data/revenue";
+import type { MonthPoint } from "@/lib/finance";
 
 interface RevenueChartProps {
-  data: RevenueDataPoint[];
+  data: Pick<MonthPoint, "month" | "revenue" | "target">[];
 }
 
 export function RevenueChart({ data }: RevenueChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const hasTarget = data.some(({ target }) => target !== null);
 
   const colors = {
     revenue: "#3B82F6",
@@ -95,16 +96,18 @@ export function RevenueChart({ data }: RevenueChartProps) {
               </span>
             )}
           />
-          <Area
-            type="monotone"
-            dataKey="target"
-            stroke={colors.target}
-            strokeWidth={2}
-            strokeDasharray="5 5"
-            fill="url(#targetGradient)"
-            animationDuration={700}
-            animationEasing="ease-out"
-          />
+          {hasTarget && (
+            <Area
+              type="monotone"
+              dataKey="target"
+              stroke={colors.target}
+              strokeWidth={2}
+              strokeDasharray="5 5"
+              fill="url(#targetGradient)"
+              animationDuration={700}
+              animationEasing="ease-out"
+            />
+          )}
           <Area
             type="monotone"
             dataKey="revenue"

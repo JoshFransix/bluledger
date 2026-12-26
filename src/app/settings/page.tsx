@@ -4,6 +4,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { PageTransition } from "@/components/PageTransition";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Hint } from "@/components/ui/Hint";
+import { GoalsPanel } from "@/components/settings/GoalsPanel";
 import {
   Card,
   CardHeader,
@@ -236,8 +237,13 @@ function SettingsContent() {
           className="mb-6"
         >
           <Tab key="organization" title="Organization" />
+          <Tab key="goals" title="Targets" />
           <Tab key="team" title="Team" />
         </Tabs>
+
+        {activeTab === "goals" && (
+          <GoalsPanel canEdit={currentOrg?.role !== "viewer"} />
+        )}
 
         {activeTab === "organization" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

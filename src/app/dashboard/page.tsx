@@ -11,20 +11,24 @@ import {
   DynamicExpensesChart,
   DynamicCashflowChart,
 } from "@/components/charts";
-import {
-  Download,
-  Filter,
-  RefreshCw,
-  LayoutDashboard,
-  Plus,
-} from "lucide-react";
+import { Download, Filter, RefreshCw, LayoutDashboard } from "lucide-react";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useAccounts } from "@/hooks/useAccounts";
+import { useGoals } from "@/hooks/useGoals";
+import { useLedgerFilters } from "@/hooks/useLedgerFilters";
 import { useOrganizations } from "@/hooks/useOrganizations";
 import { CreateAccountModal } from "@/components/modals/CreateAccountModal";
 import { CreateTransactionModal } from "@/components/modals/CreateTransactionModal";
 import { useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
+import { cn, formatDay } from "@/lib/utils";
+import {
+  byMonth,
+  forAccount,
+  rangeBefore,
+  totals,
+  within,
+} from "@/lib/finance";
+import { LedgerFilterBar } from "@/components/ui/LedgerFilterBar";
 import { downloadCsv } from "@/lib/csv";
 import { Hint } from "@/components/ui/Hint";
 import Link from "next/link";
@@ -61,6 +65,17 @@ function KPISkeleton() {
   );
 }
 
+function GoalLink({ label }: { label: string }) {
+  return (
+    <Link
+      href="/settings?tab=goals"
+      className="mt-1 inline-block text-sm text-primary hover:underline"
+    >
+      Set a {label}
+    </Link>
+  );
+}
+
 export default function DashboardPage() {
   const {
     transactions,
@@ -73,6 +88,8 @@ export default function DashboardPage() {
     refetch: refetchAccounts,
   } = useAccounts();
   const { currentOrg } = useOrganizations();
+  const { goals } = useGoals();
+  const { filters, range, active, change, reset } = useLedgerFilters("30d");
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -91,208 +108,40 @@ export default function DashboardPage() {
   };
 
   const handleExport = () => {
-    const headers = ["Date", "Description", "Type", "Category", "Amount"];
-    const rows = transactions.map((t: any) => [
-      new Date(t.date).toLocaleDateString(),
+    const headers = [
+      "Date",
+      "Description",
+      "Type",
+      "Category",
+      "Client",
+      "Amount",
+    ];
+    const rows = shown.map((t) => [
+      t.date.slice(0, 10),
       t.description || "",
       t.type,
       t.category || "",
+      t.client?.name || "",
       t.amount,
     ]);
     downloadCsv("transactions", [headers, ...rows]);
   };
 
-  // Calculate KPI data from real transactions and accounts
-  const kpiData = useMemo(() => {
-    const now = new Date();
-    const lastMonth = new Date(
-      now.getFullYear(),
-      now.getMonth() - 1,
-      now.getDate()
-    );
-
-    const currentMonthTransactions = transactions.filter(
-      (t: any) => new Date(t.date) >= lastMonth
-    );
-    const previousMonthTransactions = transactions.filter((t: any) => {
-      const d = new Date(t.date);
-      return (
-        d >= new Date(now.getFullYear(), now.getMonth() - 2, now.getDate()) &&
-        d < lastMonth
-      );
-    });
-
-    const currentRevenue = currentMonthTransactions
-      .filter((t: any) => t.type === "INCOME")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const previousRevenue = previousMonthTransactions
-      .filter((t: any) => t.type === "INCOME")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const currentExpenses = currentMonthTransactions
-      .filter((t: any) => t.type === "EXPENSE")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const previousExpenses = previousMonthTransactions
-      .filter((t: any) => t.type === "EXPENSE")
-      .reduce((sum: number, t: any) => sum + parseFloat(t.amount), 0);
-
-    const totalBalance = accounts.reduce(
-      (sum: number, a: any) => sum + parseFloat(a.balance),
-      0
-    );
-    const activeAccounts = accounts.filter((a: any) => a.isActive).length;
-
-    // Calculate net profit change properly
-    const currentNetProfit = currentRevenue - currentExpenses;
-    const previousNetProfit = previousRevenue - previousExpenses;
-    const netProfitChange =
-      previousNetProfit !== 0
-        ? ((currentNetProfit - previousNetProfit) /
-            Math.abs(previousNetProfit)) *
-          100
-        : currentNetProfit > 0
-          ? 100
-          : 0;
-
-    return {
-      totalRevenue: {
-        value: currentRevenue,
-        change:
-          previousRevenue > 0
-            ? ((currentRevenue - previousRevenue) / previousRevenue) * 100
-            : currentRevenue > 0
-              ? 100
-              : 0,
-        trend:
-          currentRevenue >= previousRevenue
-            ? ("up" as const)
-            : ("down" as const),
-      },
-      totalExpenses: {
-        value: currentExpenses,
-        change:
-          previousExpenses > 0
-            ? ((currentExpenses - previousExpenses) / previousExpenses) * 100
-            : currentExpenses > 0
-              ? 100
-              : 0,
-        trend:
-          currentExpenses <= previousExpenses
-            ? ("down" as const)
-            : ("up" as const),
-      },
-      netProfit: {
-        value: currentNetProfit,
-        change: isFinite(netProfitChange) ? netProfitChange : 0,
-        trend:
-          currentNetProfit >= previousNetProfit
-            ? ("up" as const)
-            : ("down" as const),
-      },
-      activeClients: {
-        value: activeAccounts,
-        change: 0, // This should be calculated based on historical account data if available
-        trend: "up" as const,
-      },
-    };
-  }, [transactions, accounts]);
-
-  // Prepare revenue chart data
-  const revenueData = useMemo(() => {
-    const monthlyData: Record<string, number> = {};
-
-    transactions
-      .filter((t: any) => t.type === "INCOME")
-      .forEach((t: any) => {
-        const date = new Date(t.date);
-        const monthKey = date.toLocaleString("default", {
-          month: "short",
-          year: "numeric",
-        });
-        monthlyData[monthKey] =
-          (monthlyData[monthKey] || 0) + parseFloat(t.amount);
-      });
-
-    return Object.entries(monthlyData)
-      .map(([month, value]) => ({
-        month,
-        revenue: value,
-        target: value * 1.1, // Mock target value
-      }))
-      .slice(-6);
-  }, [transactions]);
-
-  // Prepare expenses chart data
-  const expensesData = useMemo(() => {
-    const monthlyData: Record<string, { expenses: number; budget: number }> =
-      {};
-
-    transactions
-      .filter((t: any) => t.type === "EXPENSE")
-      .forEach((t: any) => {
-        const date = new Date(t.date);
-        const monthKey = date.toLocaleString("default", { month: "short" });
-        if (!monthlyData[monthKey]) {
-          monthlyData[monthKey] = { expenses: 0, budget: 0 };
-        }
-        monthlyData[monthKey].expenses += parseFloat(t.amount);
-        monthlyData[monthKey].budget = monthlyData[monthKey].expenses * 1.2; // Mock budget
-      });
-
-    return Object.entries(monthlyData)
-      .map(([month, data]) => ({ month, ...data }))
-      .slice(-6);
-  }, [transactions]);
-
-  // Prepare cashflow chart data
-  const cashflowData = useMemo(() => {
-    const monthlyData: Record<
-      string,
-      { month: string; inflow: number; outflow: number; net: number }
-    > = {};
-
-    transactions.forEach((t: any) => {
-      const date = new Date(t.date);
-      const monthKey = date.toLocaleString("default", { month: "short" });
-
-      if (!monthlyData[monthKey]) {
-        monthlyData[monthKey] = {
-          month: monthKey,
-          inflow: 0,
-          outflow: 0,
-          net: 0,
-        };
-      }
-
-      if (t.type === "INCOME") {
-        monthlyData[monthKey].inflow += parseFloat(t.amount);
-      } else if (t.type === "EXPENSE") {
-        monthlyData[monthKey].outflow += parseFloat(t.amount);
-      }
-    });
-
-    return Object.values(monthlyData)
-      .map((d) => ({
-        ...d,
-        net: d.inflow - d.outflow,
-      }))
-      .slice(-12);
-  }, [transactions]);
-
-  // Format transactions for display
-  const formattedTransactions = useMemo(() => {
-    return transactions.slice(0, 10).map((t: any) => ({
-      id: t.id,
-      description: t.description || `${t.type} Transaction`,
-      amount: parseFloat(t.amount),
-      type: t.type === "INCOME" ? ("income" as const) : ("expense" as const),
-      category: t.category || "Uncategorized",
-      date: t.date,
-      status: "completed" as const,
-    }));
-  }, [transactions]);
+  const inAccount = useMemo(
+    () => forAccount(transactions, filters.accountId),
+    [transactions, filters.accountId]
+  );
+  const shown = useMemo(() => within(inAccount, range), [inAccount, range]);
+  const months = useMemo(
+    // Goals are for the whole organization, so one account is not measured against them.
+    () => byMonth(inAccount, range, filters.accountId ? [] : goals),
+    [inAccount, range, goals, filters.accountId]
+  );
+  const canSetGoals = canEdit && !filters.accountId;
+  const hasTarget = months.some(({ target }) => target !== null);
+  const hasBudget = months.some(({ budget }) => budget !== null);
+  const earlier = rangeBefore(range);
+  const comparedWith = `Compared with ${formatDay(earlier.from)} to ${formatDay(earlier.to)}`;
 
   const isLoading = transactionsLoading || accountsLoading;
   const hasData = transactions.length > 0 || accounts.length > 0;
@@ -302,19 +151,25 @@ export default function DashboardPage() {
       <PageTransition>
         <PageHeader
           title="Dashboard"
-          description="Welcome back! Here's what's happening with your finances."
+          description={`${formatDay(range.from)} to ${formatDay(range.to)}`}
         >
           <button
             onClick={() => setShowFilters(!showFilters)}
+            aria-expanded={showFilters}
             className="flex items-center gap-2 px-4 py-2 rounded-lg 
                            bg-secondary hover:bg-secondary/80 transition-colors text-sm font-medium"
           >
             <Filter className="w-4 h-4" />
             <span className="hidden sm:inline">Filters</span>
+            {active > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-primary-foreground">
+                {active}
+              </span>
+            )}
           </button>
           <button
             onClick={handleExport}
-            disabled={transactions.length === 0}
+            disabled={shown.length === 0}
             className="flex items-center gap-2 px-4 py-2 rounded-lg 
                            bg-primary text-primary-foreground hover:bg-primary/90 
                            transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
@@ -323,6 +178,15 @@ export default function DashboardPage() {
             <span className="hidden sm:inline">Export</span>
           </button>
         </PageHeader>
+
+        {showFilters && (
+          <LedgerFilterBar
+            filters={filters}
+            active={active}
+            onChange={change}
+            onReset={reset}
+          />
+        )}
 
         {!isLoading && !hasData ? (
           <div className="flex items-center justify-center min-h-[500px]">
@@ -359,14 +223,27 @@ export default function DashboardPage() {
           <>
             {/* KPI Cards */}
             <section className="mb-6 lg:mb-8">
-              {isLoading ? <KPISkeleton /> : <KPIGroup data={kpiData} />}
+              {isLoading ? (
+                <KPISkeleton />
+              ) : (
+                <KPIGroup
+                  now={totals(shown)}
+                  before={totals(within(inAccount, earlier))}
+                  comparedWith={comparedWith}
+                />
+              )}
             </section>
 
             {/* Charts Grid */}
             <section className="grid grid-cols-1 xl:grid-cols-2 gap-4 lg:gap-6 mb-6 lg:mb-8">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>Revenue Overview</CardTitle>
+                  <div>
+                    <CardTitle>Revenue Overview</CardTitle>
+                    {canSetGoals && !hasTarget && (
+                      <GoalLink label="revenue target" />
+                    )}
+                  </div>
                   <Hint label="Refresh">
                     <button
                       aria-label="Refresh"
@@ -387,14 +264,19 @@ export default function DashboardPage() {
                   {isLoading ? (
                     <ChartSkeleton />
                   ) : (
-                    <DynamicRevenueChart data={revenueData} />
+                    <DynamicRevenueChart data={months} />
                   )}
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>Expenses vs Budget</CardTitle>
+                  <div>
+                    <CardTitle>
+                      {hasBudget ? "Expenses vs Budget" : "Expenses"}
+                    </CardTitle>
+                    {canSetGoals && !hasBudget && <GoalLink label="budget" />}
+                  </div>
                   <Hint label="Refresh">
                     <button
                       aria-label="Refresh"
@@ -415,7 +297,7 @@ export default function DashboardPage() {
                   {isLoading ? (
                     <ChartSkeleton />
                   ) : (
-                    <DynamicExpensesChart data={expensesData} />
+                    <DynamicExpensesChart data={months} />
                   )}
                 </CardContent>
               </Card>
@@ -431,7 +313,13 @@ export default function DashboardPage() {
                   {isLoading ? (
                     <ChartSkeleton />
                   ) : (
-                    <DynamicCashflowChart data={cashflowData} />
+                    <DynamicCashflowChart
+                      data={months.map(({ month, revenue, expenses }) => ({
+                        month,
+                        inflow: revenue,
+                        outflow: expenses,
+                      }))}
+                    />
                   )}
                 </CardContent>
               </Card>
@@ -444,7 +332,7 @@ export default function DashboardPage() {
                   <div>
                     <CardTitle>Recent Transactions</CardTitle>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Your latest financial activities
+                      The latest in this period
                     </p>
                   </div>
                   <Link
@@ -459,7 +347,7 @@ export default function DashboardPage() {
                   {isLoading ? (
                     <TableSkeleton />
                   ) : (
-                    <TransactionsTable transactions={formattedTransactions} />
+                    <TransactionsTable transactions={shown.slice(0, 10)} />
                   )}
                 </CardContent>
               </Card>
