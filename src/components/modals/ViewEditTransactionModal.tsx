@@ -16,6 +16,7 @@ import {
   Tab,
 } from "@heroui/react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { Hint } from "@/components/ui/Hint";
 import { ConfirmationModal } from "./ConfirmationModal";
 
 interface ViewEditTransactionModalProps {
@@ -193,24 +194,30 @@ export function ViewEditTransactionModal({
                   <div className="flex items-center gap-2">
                     {!isEditing && canEdit && (
                       <>
-                        <Button
-                          isIconOnly
-                          size="sm"
-                          variant="flat"
-                          onPress={() => setIsEditing(true)}
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          isIconOnly
-                          size="sm"
-                          variant="flat"
-                          color="danger"
-                          onPress={handleDelete}
-                          isLoading={isDeleting}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <Hint label="Edit">
+                          <Button
+                            isIconOnly
+                            aria-label="Edit"
+                            size="sm"
+                            variant="flat"
+                            onPress={() => setIsEditing(true)}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                        </Hint>
+                        <Hint label="Delete">
+                          <Button
+                            isIconOnly
+                            aria-label="Delete"
+                            size="sm"
+                            variant="flat"
+                            color="danger"
+                            onPress={handleDelete}
+                            isLoading={isDeleting}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </Hint>
                       </>
                     )}
                     <button
@@ -389,8 +396,8 @@ export function ViewEditTransactionModal({
                             type === "INCOME"
                               ? "bg-emerald-500/10 text-emerald-600"
                               : type === "EXPENSE"
-                              ? "bg-rose-500/10 text-rose-600"
-                              : "bg-blue-500/10 text-blue-600"
+                                ? "bg-rose-500/10 text-rose-600"
+                                : "bg-blue-500/10 text-blue-600"
                           }`}
                         >
                           {type}

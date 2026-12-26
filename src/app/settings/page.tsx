@@ -3,6 +3,7 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { PageTransition } from "@/components/PageTransition";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Hint } from "@/components/ui/Hint";
 import {
   Card,
   CardHeader,
@@ -635,22 +636,25 @@ function SettingsContent() {
                                 member.role === "admin"
                                   ? "bg-primary/10 text-primary"
                                   : member.role === "viewer"
-                                  ? "bg-blue-500/10 text-blue-500"
-                                  : "bg-emerald-500/10 text-emerald-500"
+                                    ? "bg-blue-500/10 text-blue-500"
+                                    : "bg-emerald-500/10 text-emerald-500"
                               }`}
                             >
                               {member.role}
                             </span>
                             {isAdmin && member.userId !== user?.id && (
-                              <Button
-                                size="sm"
-                                color="danger"
-                                variant="light"
-                                isIconOnly
-                                onPress={() => handleRemoveMember(member.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                              <Hint label="Remove member">
+                                <Button
+                                  size="sm"
+                                  color="danger"
+                                  variant="light"
+                                  isIconOnly
+                                  aria-label="Remove member"
+                                  onPress={() => handleRemoveMember(member.id)}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </Hint>
                             )}
                           </div>
                         </div>

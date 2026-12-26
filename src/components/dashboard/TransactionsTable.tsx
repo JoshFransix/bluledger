@@ -1,6 +1,5 @@
 "use client";
 
-import { m } from "framer-motion";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { formatCurrency, getRelativeTime, cn } from "@/lib/utils";
 import type { Transaction } from "@/data/transactions";
@@ -11,12 +10,7 @@ interface TransactionsTableProps {
 
 export function TransactionsTable({ transactions }: TransactionsTableProps) {
   return (
-    <m.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.4, delay: 0.3 }}
-      className="overflow-x-auto"
-    >
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[600px]">
         <thead>
           <tr className="border-b border-border">
@@ -38,12 +32,9 @@ export function TransactionsTable({ transactions }: TransactionsTableProps) {
           </tr>
         </thead>
         <tbody>
-          {transactions.map((transaction, index) => (
-            <m.tr
+          {transactions.map((transaction) => (
+            <tr
               key={transaction.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.4 + index * 0.05 }}
               className="border-b border-border/50 last:border-0 hover:bg-secondary/30 transition-colors duration-200"
             >
               <td className="px-4 py-4">
@@ -98,11 +89,11 @@ export function TransactionsTable({ transactions }: TransactionsTableProps) {
                   {formatCurrency(transaction.amount)}
                 </span>
               </td>
-            </m.tr>
+            </tr>
           ))}
         </tbody>
       </table>
-    </m.div>
+    </div>
   );
 }
 

@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { m } from "framer-motion";
 import { useTheme } from "next-themes";
 import {
   AreaChart,
@@ -20,24 +18,8 @@ interface RevenueChartProps {
 }
 
 export function RevenueChart({ data }: RevenueChartProps) {
-  const { theme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [animationKey, setAnimationKey] = useState(0);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Re-animate on theme change
-  useEffect(() => {
-    setAnimationKey((prev) => prev + 1);
-  }, [theme]);
-
-  if (!mounted) {
-    return <ChartSkeleton />;
-  }
-
-  const isDark = theme === "dark";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   const colors = {
     revenue: "#3B82F6",
@@ -49,14 +31,8 @@ export function RevenueChart({ data }: RevenueChartProps) {
   };
 
   return (
-    <m.div
-      key={animationKey}
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="w-full h-[300px] lg:h-[350px]"
-    >
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="w-full h-[300px] lg:h-[350px]">
+      <ResponsiveContainer width="100%" height="100%" debounce={120}>
         <AreaChart
           data={data}
           margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
@@ -126,7 +102,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
             strokeWidth={2}
             strokeDasharray="5 5"
             fill="url(#targetGradient)"
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
           />
           <Area
@@ -135,18 +111,11 @@ export function RevenueChart({ data }: RevenueChartProps) {
             stroke={colors.revenue}
             strokeWidth={2.5}
             fill="url(#revenueGradient)"
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
-            animationBegin={300}
           />
         </AreaChart>
       </ResponsiveContainer>
-    </m.div>
-  );
-}
-
-function ChartSkeleton() {
-  return (
-    <div className="w-full h-[300px] lg:h-[350px] animate-pulse bg-secondary/50 rounded-lg" />
+    </div>
   );
 }

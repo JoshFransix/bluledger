@@ -1,6 +1,5 @@
 "use client";
 
-import { m } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
@@ -17,10 +16,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <m.div
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: "easeOut" }}
+    <div
       className={cn(
         "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",
         "mb-6 lg:mb-8",
@@ -36,6 +32,6 @@ export function PageHeader({
         )}
       </div>
       {children && <div className="flex items-center gap-3">{children}</div>}
-    </m.div>
+    </div>
   );
 }

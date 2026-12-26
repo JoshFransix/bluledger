@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { m } from "framer-motion";
 import { useTheme } from "next-themes";
 import {
   ComposedChart,
@@ -26,23 +24,8 @@ interface CashflowChartProps {
 }
 
 export function CashflowChart({ data }: CashflowChartProps) {
-  const { theme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [animationKey, setAnimationKey] = useState(0);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setAnimationKey((prev) => prev + 1);
-  }, [theme]);
-
-  if (!mounted) {
-    return <ChartSkeleton />;
-  }
-
-  const isDark = theme === "dark";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   // Calculate net cashflow
   const dataWithNet = data.map((item) => ({
@@ -61,14 +44,8 @@ export function CashflowChart({ data }: CashflowChartProps) {
   };
 
   return (
-    <m.div
-      key={animationKey}
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="w-full h-[300px] lg:h-[350px]"
-    >
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="w-full h-[300px] lg:h-[350px]">
+      <ResponsiveContainer width="100%" height="100%" debounce={120}>
         <ComposedChart
           data={dataWithNet}
           margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
@@ -149,7 +126,7 @@ export function CashflowChart({ data }: CashflowChartProps) {
             fill={colors.inflow}
             fillOpacity={0.8}
             radius={[4, 4, 0, 0]}
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
           />
           <Bar
@@ -157,9 +134,8 @@ export function CashflowChart({ data }: CashflowChartProps) {
             fill={colors.outflow}
             fillOpacity={0.8}
             radius={[4, 4, 0, 0]}
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
-            animationBegin={200}
           />
           <Area
             type="monotone"
@@ -167,18 +143,11 @@ export function CashflowChart({ data }: CashflowChartProps) {
             stroke={colors.net}
             strokeWidth={2.5}
             fill="url(#netGradient)"
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
-            animationBegin={400}
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </m.div>
-  );
-}
-
-function ChartSkeleton() {
-  return (
-    <div className="w-full h-[300px] lg:h-[350px] animate-pulse bg-secondary/50 rounded-lg" />
+    </div>
   );
 }

@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { m } from "framer-motion";
 import { useTheme } from "next-themes";
 import {
   PieChart,
@@ -32,23 +30,8 @@ const COLORS = [
 ];
 
 export function ExpensesCategoryChart({ data }: ExpensesCategoryChartProps) {
-  const { theme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [animationKey, setAnimationKey] = useState(0);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setAnimationKey((prev) => prev + 1);
-  }, [theme]);
-
-  if (!mounted) {
-    return <ChartSkeleton />;
-  }
-
-  const isDark = theme === "dark";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   const colors = {
     text: isDark ? "#94A3B8" : "#64748B",
@@ -64,14 +47,8 @@ export function ExpensesCategoryChart({ data }: ExpensesCategoryChartProps) {
   }));
 
   return (
-    <m.div
-      key={animationKey}
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="w-full h-[300px] lg:h-[350px]"
-    >
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="w-full h-[300px] lg:h-[350px]">
+      <ResponsiveContainer width="100%" height="100%" debounce={120}>
         <PieChart>
           <Pie
             data={chartData}
@@ -82,7 +59,7 @@ export function ExpensesCategoryChart({ data }: ExpensesCategoryChartProps) {
             paddingAngle={2}
             dataKey="amount"
             nameKey="category"
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
           >
             {chartData.map((_, index) => (
@@ -114,12 +91,6 @@ export function ExpensesCategoryChart({ data }: ExpensesCategoryChartProps) {
           />
         </PieChart>
       </ResponsiveContainer>
-    </m.div>
-  );
-}
-
-function ChartSkeleton() {
-  return (
-    <div className="w-full h-[300px] lg:h-[350px] animate-pulse bg-secondary/50 rounded-lg" />
+    </div>
   );
 }

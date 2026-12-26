@@ -30,7 +30,7 @@ export function Providers({ children }: ProvidersProps) {
           attribute="class"
           defaultTheme="dark"
           enableSystem={false}
-          disableTransitionOnChange={false}
+          disableTransitionOnChange
         >
           <LazyMotion features={domAnimation} strict>
             {children}

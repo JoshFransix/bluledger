@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { m } from "framer-motion";
 import { useTheme } from "next-themes";
 import {
   BarChart,
@@ -21,23 +19,8 @@ interface ExpensesChartProps {
 }
 
 export function ExpensesChart({ data }: ExpensesChartProps) {
-  const { theme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [animationKey, setAnimationKey] = useState(0);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setAnimationKey((prev) => prev + 1);
-  }, [theme]);
-
-  if (!mounted) {
-    return <ChartSkeleton />;
-  }
-
-  const isDark = theme === "dark";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
   const colors = {
     expenses: "#EF4444",
@@ -49,14 +32,8 @@ export function ExpensesChart({ data }: ExpensesChartProps) {
   };
 
   return (
-    <m.div
-      key={animationKey}
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="w-full h-[300px] lg:h-[350px]"
-    >
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="w-full h-[300px] lg:h-[350px]">
+      <ResponsiveContainer width="100%" height="100%" debounce={120}>
         <BarChart
           data={data}
           margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
@@ -117,7 +94,7 @@ export function ExpensesChart({ data }: ExpensesChartProps) {
             dataKey="budget"
             fill={colors.budget}
             radius={[4, 4, 0, 0]}
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
           >
             {data.map((_, index) => (
@@ -128,9 +105,8 @@ export function ExpensesChart({ data }: ExpensesChartProps) {
             dataKey="expenses"
             fill={colors.expenses}
             radius={[4, 4, 0, 0]}
-            animationDuration={1500}
+            animationDuration={700}
             animationEasing="ease-out"
-            animationBegin={300}
           >
             {data.map((entry, index) => (
               <Cell
@@ -141,12 +117,6 @@ export function ExpensesChart({ data }: ExpensesChartProps) {
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-    </m.div>
-  );
-}
-
-function ChartSkeleton() {
-  return (
-    <div className="w-full h-[300px] lg:h-[350px] animate-pulse bg-secondary/50 rounded-lg" />
+    </div>
   );
 }

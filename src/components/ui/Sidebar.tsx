@@ -2,28 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { m, AnimatePresence } from "framer-motion";
+import { useState, type ComponentType } from "react";
 import {
   LayoutDashboard,
   FileBarChart,
   Settings,
-  ChevronLeft,
-  ChevronRight,
   Wallet,
-  TrendingUp,
-  Users,
   CreditCard,
-  HelpCircle,
   LogOut,
-  Building2,
-  ChevronDown,
+  ChevronsUpDown,
   Check,
   Plus,
+  X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useOrganizations } from "@/hooks/useOrganizations";
-import { useAuth } from "@/hooks/useAuth";
-import { useState } from "react";
 import {
   Dropdown,
   DropdownTrigger,
@@ -31,44 +22,49 @@ import {
   DropdownItem,
 } from "@heroui/react";
 import { CreateOrganizationModal } from "@/components/modals/CreateOrganizationModal";
+import { useAuth } from "@/hooks/useAuth";
+import { useOrganizations } from "@/hooks/useOrganizations";
+import { cn } from "@/lib/utils";
+import { Hint } from "./Hint";
+
+interface NavLink {
+  title: string;
+  href: string;
+  icon: ComponentType<{ className?: string }>;
+}
+
+const mainNavItems: NavLink[] = [
+  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { title: "Transactions", href: "/transactions", icon: CreditCard },
+  { title: "Reports", href: "/reports", icon: FileBarChart },
+];
+
+const secondaryNavItems: NavLink[] = [
+  { title: "Settings", href: "/settings", icon: Settings },
+];
+
+const rowStyles =
+  "flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg px-3 text-left font-medium transition-colors";
+const quietRow =
+  "text-muted-foreground hover:bg-secondary/60 hover:text-foreground";
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
 
 interface SidebarProps {
-  isCollapsed: boolean;
-  onToggle: () => void;
+  isCollapsed?: boolean;
   isMobile?: boolean;
   onClose?: () => void;
 }
 
-const mainNavItems = [
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Transactions",
-    href: "/transactions",
-    icon: CreditCard,
-  },
-  {
-    title: "Reports",
-    href: "/reports",
-    icon: FileBarChart,
-  },
-];
-
-const secondaryNavItems = [
-  {
-    title: "Settings",
-    href: "/settings",
-    icon: Settings,
-  },
-];
-
 export function Sidebar({
-  isCollapsed,
-  onToggle,
-  isMobile,
+  isCollapsed = false,
+  isMobile = false,
   onClose,
 }: SidebarProps) {
   const pathname = usePathname();
@@ -77,319 +73,203 @@ export function Sidebar({
   const { logout } = useAuth();
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
 
-  const sidebarVariants = {
-    expanded: { width: isMobile ? "280px" : "256px" },
-    collapsed: { width: "80px" },
-  };
-
-  const handleNavClick = () => {
-    if (isMobile && onClose) {
-      onClose();
-    }
-  };
-
   const handleLogout = async () => {
     await logout();
     router.push("/login");
   };
 
+  // Icons keep their place when the sidebar closes. Only the labels fade.
+  const label = cn(
+    "min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-200",
+    isCollapsed && "opacity-0"
+  );
+
+  const renderLinks = (items: NavLink[]) =>
+    items.map(({ title, href, icon: Icon }) => {
+      const isActive = pathname === href;
+      return (
+        <Hint
+          key={href}
+          label={title}
+          placement="right"
+          isDisabled={!isCollapsed}
+        >
+          <Link
+            href={href}
+            onClick={onClose}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              rowStyles,
+              isActive ? "bg-primary/10 text-primary" : quietRow
+            )}
+          >
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className={label}>{title}</span>
+          </Link>
+        </Hint>
+      );
+    });
+
+  const orgRow = currentOrg && (
+    <>
+      <span
+        className="-mx-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md
+                   bg-primary text-[11px] font-semibold text-primary-foreground"
+      >
+        {initials(currentOrg.name)}
+      </span>
+      <span className={cn(label, "text-sm")}>{currentOrg.name}</span>
+    </>
+  );
+
   return (
-    <m.aside
-      initial={false}
-      animate={isCollapsed && !isMobile ? "collapsed" : "expanded"}
-      variants={sidebarVariants}
-      transition={{
-        duration: 0.3,
-        ease: [0.4, 0.0, 0.2, 1],
-        type: "tween",
-      }}
-      className={cn(
-        "h-screen bg-sidebar border-r border-sidebar-border flex flex-col",
-        "transition-colors duration-300",
-        isMobile
-          ? "fixed left-0 top-0 z-50 shadow-2xl"
-          : "fixed left-0 top-0 z-30"
-      )}
-    >
-      {/* Logo */}
-      <div className="h-16 flex items-center px-4 border-b border-sidebar-border">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-3"
-          onClick={handleNavClick}
-        >
-          <div
-            className="w-10 h-10 rounded-xl bg-linear-to-br from-primary to-accent 
-                          flex items-center justify-center shadow-lg glow-blue-subtle"
+    <>
+      <aside
+        className={cn(
+          "fixed left-0 top-0 flex h-screen flex-col overflow-hidden border-r border-sidebar-border bg-sidebar",
+          "transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          isMobile ? "z-50 w-70 shadow-2xl" : "z-30",
+          !isMobile && (isCollapsed ? "w-[73px]" : "w-64")
+        )}
+      >
+        <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-4">
+          <Link
+            href="/dashboard"
+            onClick={onClose}
+            aria-label="BluLedger, go to dashboard"
+            className="flex min-w-0 items-center gap-3"
           >
-            <Wallet className="w-5 h-5 text-white" />
-          </div>
-          <AnimatePresence mode="wait">
-            {(!isCollapsed || isMobile) && (
-              <m.span
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.2 }}
-                className="font-bold text-xl bg-linear-to-r from-primary to-accent 
-                           bg-clip-text text-transparent"
-              >
-                BluLedger
-              </m.span>
-            )}
-          </AnimatePresence>
-        </Link>
-      </div>
-
-      {/* Organization Switcher */}
-      {(!isCollapsed || isMobile) && organizations.length > 0 && (
-        <div className="px-3 py-3 border-b border-sidebar-border">
-          {!currentOrg ? (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary/50 animate-pulse">
-              <Building2 className="w-4 h-4 text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="h-4 bg-secondary rounded w-20 mb-1"></div>
-                <div className="h-3 bg-secondary/50 rounded w-16"></div>
-              </div>
-            </div>
-          ) : organizations.length === 1 ? (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary/50">
-              <Building2 className="w-4 h-4 text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">
-                  {currentOrg.name}
-                </p>
-                <p className="text-xs text-muted-foreground">Organization</p>
-              </div>
-            </div>
-          ) : (
-            <Dropdown
-              placement="bottom-start"
-              classNames={{
-                base: "w-full",
-                content: "bg-card border border-border shadow-xl min-w-[200px]",
-              }}
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary">
+              <Wallet className="h-5 w-5 text-white" />
+            </span>
+            <span className={cn(label, "text-xl font-bold")}>BluLedger</span>
+          </Link>
+          {isMobile && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close menu"
+              className="ml-auto -mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground
+                         transition-colors hover:bg-secondary hover:text-foreground"
             >
-              <DropdownTrigger>
-                <button className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-secondary/50 transition-colors text-left outline-none">
-                  <Building2 className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {currentOrg.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Organization
-                    </p>
-                  </div>
-                  <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-                </button>
-              </DropdownTrigger>
-              <DropdownMenu
-                aria-label="Organization selection"
-                variant="flat"
-                selectionMode="single"
-                selectedKeys={currentOrg?.id ? [currentOrg.id] : []}
-                onSelectionChange={(keys) => {
-                  const selectedId = Array.from(keys)[0] as string;
-                  if (selectedId) {
-                    setCurrentOrg(selectedId);
-                  }
-                }}
+              <X className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {organizations.length > 0 && (
+          <div className="space-y-1 border-b border-sidebar-border px-3.5 py-3">
+            {!currentOrg ? (
+              <div className="h-11 animate-pulse rounded-lg bg-secondary/50" />
+            ) : organizations.length === 1 ? (
+              <Hint
+                label={currentOrg.name}
+                placement="right"
+                isDisabled={!isCollapsed}
+              >
+                <div className={cn(rowStyles, "bg-secondary/50")}>{orgRow}</div>
+              </Hint>
+            ) : (
+              <Dropdown
+                placement={isCollapsed ? "right-start" : "bottom-start"}
                 classNames={{
-                  base: "p-0",
-                  list: "p-1",
+                  content:
+                    "min-w-[220px] border border-border bg-card shadow-xl",
                 }}
               >
-                {organizations.map((org: any) => (
-                  <DropdownItem
-                    key={org.id}
-                    textValue={org.name}
-                    className="text-foreground hover:bg-secondary! data-[hover=true]:bg-secondary!"
-                    endContent={
-                      org.id === currentOrg?.id ? (
-                        <Check className="w-4 h-4 text-primary" />
-                      ) : null
-                    }
+                <DropdownTrigger>
+                  <button
+                    type="button"
+                    aria-label={`Organization, ${currentOrg.name}. Change`}
+                    title={isCollapsed ? currentOrg.name : undefined}
+                    className={cn(
+                      rowStyles,
+                      "bg-secondary/50 hover:bg-secondary aria-expanded:scale-100! aria-expanded:opacity-100!"
+                    )}
                   >
-                    <div>
-                      <p className="text-sm font-medium">{org.name}</p>
-                    </div>
-                  </DropdownItem>
-                ))}
-              </DropdownMenu>
-            </Dropdown>
-          )}
-
-          {/* Create Organization Button */}
-          <button
-            onClick={() => setIsOrgModalOpen(true)}
-            className="w-full flex items-center gap-2 px-3 py-2 mt-2 rounded-lg 
-                     bg-primary/10 hover:bg-primary/20 transition-colors text-primary text-left"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span className="text-sm font-medium">New Organization</span>
-          </button>
-        </div>
-      )}
-
-      {/* Main Navigation */}
-      <nav className="flex-1 py-4 px-3 space-y-2 overflow-y-auto">
-        <div className="mb-4">
-          <AnimatePresence mode="wait">
-            {(!isCollapsed || isMobile) && (
-              <m.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2"
-              >
-                Main Menu
-              </m.p>
+                    {orgRow}
+                    <ChevronsUpDown
+                      className={cn(
+                        "h-4 w-4 shrink-0 text-muted-foreground",
+                        isCollapsed && "hidden"
+                      )}
+                    />
+                  </button>
+                </DropdownTrigger>
+                <DropdownMenu
+                  aria-label="Organization selection"
+                  variant="flat"
+                  selectionMode="single"
+                  selectedKeys={[currentOrg.id]}
+                  onSelectionChange={(keys) => {
+                    const [selected] = Array.from(keys);
+                    if (selected) setCurrentOrg(String(selected));
+                  }}
+                >
+                  {organizations.map((org) => (
+                    <DropdownItem
+                      key={org.id}
+                      textValue={org.name}
+                      className="text-foreground data-[hover=true]:bg-secondary!"
+                      endContent={
+                        org.id === currentOrg.id ? (
+                          <Check className="h-4 w-4 text-primary" />
+                        ) : null
+                      }
+                    >
+                      {org.name}
+                    </DropdownItem>
+                  ))}
+                </DropdownMenu>
+              </Dropdown>
             )}
-          </AnimatePresence>
-          <div className="space-y-1">
-            {mainNavItems.map((item) => (
-              <NavItem
-                key={item.href + item.title}
-                item={item}
-                isActive={pathname === item.href}
-                isCollapsed={isCollapsed && !isMobile}
-                onClick={handleNavClick}
-              />
-            ))}
+
+            <Hint
+              label="New organization"
+              placement="right"
+              isDisabled={!isCollapsed}
+            >
+              <button
+                type="button"
+                onClick={() => setIsOrgModalOpen(true)}
+                aria-label="New organization"
+                className={cn(rowStyles, quietRow, "text-sm")}
+              >
+                <Plus className="h-5 w-5 shrink-0" />
+                <span className={label}>New organization</span>
+              </button>
+            </Hint>
           </div>
-        </div>
+        )}
 
-        <div className="pt-4 border-t border-sidebar-border">
-          <AnimatePresence mode="wait">
-            {(!isCollapsed || isMobile) && (
-              <m.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2"
-              >
-                Settings
-              </m.p>
-            )}
-          </AnimatePresence>
-          <div className="space-y-1">
-            {secondaryNavItems.map((item) => (
-              <NavItem
-                key={item.href + item.title}
-                item={item}
-                isActive={pathname === item.href}
-                isCollapsed={isCollapsed && !isMobile}
-                onClick={handleNavClick}
-              />
-            ))}
-          </div>
-        </div>
-      </nav>
-
-      {/* Bottom Section */}
-      <div className="p-3 border-t border-sidebar-border">
-        <button
-          onClick={handleLogout}
-          className={cn(
-            "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
-            "text-muted-foreground hover:text-foreground hover:bg-secondary/50",
-            "transition-all duration-200",
-            isCollapsed && !isMobile && "justify-center"
-          )}
+        <nav
+          aria-label="Main"
+          className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3.5 py-4"
         >
-          <LogOut className="w-5 h-5" />
-          <AnimatePresence mode="wait">
-            {(!isCollapsed || isMobile) && (
-              <m.span
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.2 }}
-                className="font-medium"
-              >
-                Log out
-              </m.span>
-            )}
-          </AnimatePresence>
-        </button>
-      </div>
+          {renderLinks(mainNavItems)}
+          <hr className="my-3! border-sidebar-border" />
+          {renderLinks(secondaryNavItems)}
+        </nav>
 
-      {/* Collapse Toggle - Desktop Only */}
-      {!isMobile && (
-        <button
-          onClick={onToggle}
-          className="absolute -right-3 top-20 w-6 h-6 rounded-full 
-                     bg-sidebar border border-sidebar-border shadow-md
-                     flex items-center justify-center
-                     hover:bg-secondary transition-colors duration-200"
-        >
-          {isCollapsed ? (
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          ) : (
-            <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-          )}
-        </button>
-      )}
+        <div className="border-t border-sidebar-border px-3.5 py-3">
+          <Hint label="Log out" placement="right" isDisabled={!isCollapsed}>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Log out"
+              className={cn(rowStyles, quietRow)}
+            >
+              <LogOut className="h-5 w-5 shrink-0" />
+              <span className={label}>Log out</span>
+            </button>
+          </Hint>
+        </div>
+      </aside>
 
-      {/* Organization Modal */}
       <CreateOrganizationModal
         isOpen={isOrgModalOpen}
         onClose={() => setIsOrgModalOpen(false)}
       />
-    </m.aside>
-  );
-}
-
-interface NavItemProps {
-  item: {
-    title: string;
-    href: string;
-    icon: React.ComponentType<{ className?: string }>;
-  };
-  isActive: boolean;
-  isCollapsed: boolean;
-  onClick?: () => void;
-}
-
-function NavItem({ item, isActive, isCollapsed, onClick }: NavItemProps) {
-  const Icon = item.icon;
-
-  return (
-    <Link href={item.href} onClick={onClick}>
-      <m.div
-        whileHover={{ x: 4 }}
-        whileTap={{ scale: 0.98 }}
-        className={cn(
-          "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
-          "transition-all duration-200",
-          isActive
-            ? "bg-primary/10 text-primary border border-primary/20"
-            : "text-muted-foreground hover:text-foreground hover:bg-secondary/50",
-          isCollapsed && "justify-center"
-        )}
-      >
-        <Icon className={cn("w-5 h-5 shrink-0", isActive && "text-primary")} />
-        <AnimatePresence mode="wait">
-          {!isCollapsed && (
-            <m.span
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.2 }}
-              className={cn("font-medium", isActive && "text-primary")}
-            >
-              {item.title}
-            </m.span>
-          )}
-        </AnimatePresence>
-        {isActive && !isCollapsed && (
-          <m.div
-            layoutId="activeIndicator"
-            className="ml-auto w-1.5 h-1.5 rounded-full bg-primary"
-          />
-        )}
-      </m.div>
-    </Link>
+    </>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { m } from "framer-motion";
 import {
   TrendingUp,
   TrendingDown,
@@ -65,7 +64,7 @@ const kpiConfig = [
 export function KPIGroup({ data }: KPIGroupProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-      {kpiConfig.map((config, index) => {
+      {kpiConfig.map((config) => {
         const kpiData = data[config.key];
         return (
           <KPICard
@@ -78,7 +77,6 @@ export function KPIGroup({ data }: KPIGroupProps) {
             format={config.format}
             iconBg={config.iconBg}
             iconColor={config.iconColor}
-            delay={index * 0.1}
           />
         );
       })}
@@ -95,7 +93,6 @@ interface KPICardProps {
   format: (value: number) => string;
   iconBg: string;
   iconColor: string;
-  delay?: number;
 }
 
 function KPICard({
@@ -107,27 +104,14 @@ function KPICard({
   format,
   iconBg,
   iconColor,
-  delay = 0,
 }: KPICardProps) {
   const isPositive = trend === "up";
 
   return (
-    <m.div
-      initial={{ opacity: 0, y: 20, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{
-        duration: 0.4,
-        delay,
-        ease: "easeOut",
-      }}
-      whileHover={{
-        y: -4,
-        transition: { duration: 0.2 },
-      }}
+    <div
       className={cn(
         "bg-card rounded-xl border border-border p-5 lg:p-6",
-        "transition-all duration-300",
-        "hover:border-primary/30 hover:shadow-lg dark:hover:shadow-primary/5"
+        "transition-colors hover:border-primary/40"
       )}
     >
       <div className="flex items-start justify-between mb-4">
@@ -154,9 +138,9 @@ function KPICard({
       <div>
         <p className="text-sm text-muted-foreground mb-1">{title}</p>
         <p className="text-2xl lg:text-3xl font-bold tracking-tight">
-          <AnimatedNumber value={value} duration={1.2} formatValue={format} />
+          <AnimatedNumber value={value} duration={0.7} formatValue={format} />
         </p>
       </div>
-    </m.div>
+    </div>
   );
 }

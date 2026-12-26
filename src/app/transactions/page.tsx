@@ -3,6 +3,7 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { PageTransition } from "@/components/PageTransition";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Hint } from "@/components/ui/Hint";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useAccounts } from "@/hooks/useAccounts";
@@ -22,7 +23,7 @@ import {
   Search,
 } from "lucide-react";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { m } from "framer-motion";
+import { downloadCsv } from "@/lib/csv";
 import { Input, Button } from "@heroui/react";
 
 function TransactionsContent() {
@@ -113,20 +114,7 @@ function TransactionsContent() {
       ];
     });
 
-    const csvContent = [
-      headers.join(","),
-      ...csvData.map((row: any[]) => row.join(",")),
-    ].join("\\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `transactions-${selectedAccount?.name || "all"}-${
-      new Date().toISOString().split("T")[0]
-    }.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    downloadCsv("transactions", [headers, ...csvData]);
   };
 
   const isLoading = transactionsLoading || accountsLoading;
@@ -250,13 +238,7 @@ function TransactionsContent() {
           <div className="lg:col-span-3">
             <Card>
               <CardHeader>
-                <m.div
-                  key={selectedAccountId || "all"}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex items-center justify-between gap-4"
-                >
+                <div className="flex items-center justify-between gap-4">
                   <div>
                     <CardTitle>
                       {selectedAccount
@@ -264,30 +246,29 @@ function TransactionsContent() {
                         : "All Transactions"}
                     </CardTitle>
                     {selectedAccount && (
-                      <m.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="text-sm text-muted-foreground mt-1"
-                      >
+                      <p className="text-sm text-muted-foreground mt-1">
                         Balance:{" "}
                         {formatCurrency(parseFloat(selectedAccount.balance))}{" "}
                         {selectedAccount.currency}
-                      </m.p>
+                      </p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="flat"
-                      onPress={handleExport}
-                      isDisabled={filteredTransactions.length === 0}
-                      className="rounded-lg hover:bg-secondary"
-                    >
-                      <Download className="w-4 h-4" />
-                    </Button>
+                    <Hint label="Export as CSV">
+                      <Button
+                        isIconOnly
+                        aria-label="Export as CSV"
+                        size="sm"
+                        variant="flat"
+                        onPress={handleExport}
+                        isDisabled={filteredTransactions.length === 0}
+                        className="rounded-lg hover:bg-secondary"
+                      >
+                        <Download className="w-4 h-4" />
+                      </Button>
+                    </Hint>
                   </div>
-                </m.div>
+                </div>
 
                 {/* Search and Filters */}
                 <div className="flex flex-col sm:flex-row gap-3 mt-4">
@@ -358,78 +339,68 @@ function TransactionsContent() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {filteredTransactions.map(
-                      (transaction: any, index: number) => (
-                        <m.div
-                          key={transaction.id}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: index * 0.05 }}
-                          onClick={() => setSelectedTransaction(transaction)}
-                          className="flex items-center gap-4 p-4 rounded-lg hover:bg-secondary/50 transition-colors cursor-pointer"
+                    {filteredTransactions.map((transaction: any) => (
+                      <div
+                        key={transaction.id}
+                        onClick={() => setSelectedTransaction(transaction)}
+                        className="flex items-center gap-4 p-4 rounded-lg hover:bg-secondary/50 transition-colors cursor-pointer"
+                      >
+                        <div
+                          className={cn(
+                            "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
+                            transaction.type === "INCOME" &&
+                              "bg-emerald-500/10",
+                            transaction.type === "EXPENSE" && "bg-rose-500/10",
+                            transaction.type === "TRANSFER" && "bg-blue-500/10"
+                          )}
                         >
-                          <div
+                          {transaction.type === "INCOME" && (
+                            <ArrowDownLeft className="w-5 h-5 text-emerald-500" />
+                          )}
+                          {transaction.type === "EXPENSE" && (
+                            <ArrowUpRight className="w-5 h-5 text-rose-500" />
+                          )}
+                          {transaction.type === "TRANSFER" && (
+                            <ArrowLeftRight className="w-5 h-5 text-blue-500" />
+                          )}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm truncate">
+                            {transaction.description || "Untitled Transaction"}
+                          </p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            {transaction.category && (
+                              <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground">
+                                {transaction.category}
+                              </span>
+                            )}
+                            <span className="text-xs text-muted-foreground">
+                              {formatDate(transaction.date)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <p
                             className={cn(
-                              "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
+                              "font-semibold",
                               transaction.type === "INCOME" &&
-                                "bg-emerald-500/10",
-                              transaction.type === "EXPENSE" &&
-                                "bg-rose-500/10",
-                              transaction.type === "TRANSFER" &&
-                                "bg-blue-500/10"
+                                "text-emerald-500",
+                              transaction.type === "EXPENSE" && "text-rose-500",
+                              transaction.type === "TRANSFER" && "text-blue-500"
                             )}
                           >
-                            {transaction.type === "INCOME" && (
-                              <ArrowDownLeft className="w-5 h-5 text-emerald-500" />
-                            )}
-                            {transaction.type === "EXPENSE" && (
-                              <ArrowUpRight className="w-5 h-5 text-rose-500" />
-                            )}
-                            {transaction.type === "TRANSFER" && (
-                              <ArrowLeftRight className="w-5 h-5 text-blue-500" />
-                            )}
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm truncate">
-                              {transaction.description ||
-                                "Untitled Transaction"}
-                            </p>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              {transaction.category && (
-                                <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground">
-                                  {transaction.category}
-                                </span>
-                              )}
-                              <span className="text-xs text-muted-foreground">
-                                {formatDate(transaction.date)}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="text-right">
-                            <p
-                              className={cn(
-                                "font-semibold",
-                                transaction.type === "INCOME" &&
-                                  "text-emerald-500",
-                                transaction.type === "EXPENSE" &&
-                                  "text-rose-500",
-                                transaction.type === "TRANSFER" &&
-                                  "text-blue-500"
-                              )}
-                            >
-                              {transaction.type === "INCOME" && "+"}
-                              {transaction.type === "EXPENSE" && "-"}
-                              {formatCurrency(parseFloat(transaction.amount))}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {transaction.currency}
-                            </p>
-                          </div>
-                        </m.div>
-                      )
-                    )}
+                            {transaction.type === "INCOME" && "+"}
+                            {transaction.type === "EXPENSE" && "-"}
+                            {formatCurrency(parseFloat(transaction.amount))}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {transaction.currency}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </CardContent>

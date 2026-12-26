@@ -25,6 +25,9 @@ import { CreateAccountModal } from "@/components/modals/CreateAccountModal";
 import { CreateTransactionModal } from "@/components/modals/CreateTransactionModal";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { downloadCsv } from "@/lib/csv";
+import { Hint } from "@/components/ui/Hint";
+import Link from "next/link";
 
 function ChartSkeleton() {
   return (
@@ -88,28 +91,15 @@ export default function DashboardPage() {
   };
 
   const handleExport = () => {
-    // Export transactions as CSV
     const headers = ["Date", "Description", "Type", "Category", "Amount"];
-    const csvData = transactions.map((t: any) => [
+    const rows = transactions.map((t: any) => [
       new Date(t.date).toLocaleDateString(),
       t.description || "",
       t.type,
       t.category || "",
       t.amount,
     ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...csvData.map((row: any[]) => row.join(",")),
-    ].join("\\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `transactions-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    downloadCsv("transactions", [headers, ...rows]);
   };
 
   // Calculate KPI data from real transactions and accounts
@@ -163,8 +153,8 @@ export default function DashboardPage() {
             Math.abs(previousNetProfit)) *
           100
         : currentNetProfit > 0
-        ? 100
-        : 0;
+          ? 100
+          : 0;
 
     return {
       totalRevenue: {
@@ -173,8 +163,8 @@ export default function DashboardPage() {
           previousRevenue > 0
             ? ((currentRevenue - previousRevenue) / previousRevenue) * 100
             : currentRevenue > 0
-            ? 100
-            : 0,
+              ? 100
+              : 0,
         trend:
           currentRevenue >= previousRevenue
             ? ("up" as const)
@@ -186,8 +176,8 @@ export default function DashboardPage() {
           previousExpenses > 0
             ? ((currentExpenses - previousExpenses) / previousExpenses) * 100
             : currentExpenses > 0
-            ? 100
-            : 0,
+              ? 100
+              : 0,
         trend:
           currentExpenses <= previousExpenses
             ? ("down" as const)
@@ -377,18 +367,21 @@ export default function DashboardPage() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Revenue Overview</CardTitle>
-                  <button
-                    onClick={handleRefresh}
-                    disabled={isRefreshing}
-                    className="p-2 rounded-lg hover:bg-secondary transition-colors disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "w-4 h-4 text-muted-foreground transition-transform duration-500",
-                        isRefreshing && "animate-spin"
-                      )}
-                    />
-                  </button>
+                  <Hint label="Refresh">
+                    <button
+                      aria-label="Refresh"
+                      onClick={handleRefresh}
+                      disabled={isRefreshing}
+                      className="p-2 rounded-lg hover:bg-secondary transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={cn(
+                          "w-4 h-4 text-muted-foreground transition-transform duration-500",
+                          isRefreshing && "animate-spin"
+                        )}
+                      />
+                    </button>
+                  </Hint>
                 </CardHeader>
                 <CardContent>
                   {isLoading ? (
@@ -402,18 +395,21 @@ export default function DashboardPage() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Expenses vs Budget</CardTitle>
-                  <button
-                    onClick={handleRefresh}
-                    disabled={isRefreshing}
-                    className="p-2 rounded-lg hover:bg-secondary transition-colors disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "w-4 h-4 text-muted-foreground transition-transform duration-500",
-                        isRefreshing && "animate-spin"
-                      )}
-                    />
-                  </button>
+                  <Hint label="Refresh">
+                    <button
+                      aria-label="Refresh"
+                      onClick={handleRefresh}
+                      disabled={isRefreshing}
+                      className="p-2 rounded-lg hover:bg-secondary transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={cn(
+                          "w-4 h-4 text-muted-foreground transition-transform duration-500",
+                          isRefreshing && "animate-spin"
+                        )}
+                      />
+                    </button>
+                  </Hint>
                 </CardHeader>
                 <CardContent>
                   {isLoading ? (
@@ -451,12 +447,13 @@ export default function DashboardPage() {
                       Your latest financial activities
                     </p>
                   </div>
-                  <button
+                  <Link
+                    href="/transactions"
                     className="px-4 py-2 rounded-lg bg-secondary hover:bg-secondary/80 
                                transition-colors text-sm font-medium"
                   >
                     View All
-                  </button>
+                  </Link>
                 </CardHeader>
                 <CardContent className="p-0 lg:p-0">
                   {isLoading ? (

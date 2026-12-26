@@ -59,8 +59,8 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
             txn.type === "INCOME"
               ? "Income Received"
               : txn.type === "EXPENSE"
-              ? "Expense Recorded"
-              : "Transfer Completed",
+                ? "Expense Recorded"
+                : "Transfer Completed",
           message: `${txn.description || "Transaction"} - ${formatCurrency(
             parseFloat(txn.amount)
           )}`,
@@ -119,16 +119,10 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
 
           {/* Panel */}
           <m.div
-            initial={{ x: 400, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: 400, opacity: 0 }}
-            transition={{
-              type: "spring",
-              damping: 30,
-              stiffness: 300,
-              mass: 0.8,
-              opacity: { duration: 0.2 },
-            }}
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
             className="fixed right-0 top-0 h-full w-full sm:w-96 bg-card border-l border-border shadow-2xl z-50 flex flex-col"
           >
             {/* Header */}
@@ -174,12 +168,9 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                 </div>
               ) : (
                 <div className="p-2 space-y-1">
-                  {notifications.map((notification, index) => (
-                    <m.div
+                  {notifications.map((notification) => (
+                    <div
                       key={notification.id}
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.05 }}
                       onClick={() => markAsRead(notification.id)}
                       className={`p-3 rounded-lg cursor-pointer transition-colors ${
                         notification.read
@@ -193,8 +184,8 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                             notification.type === "transaction"
                               ? "bg-primary/10 text-primary"
                               : notification.type === "alert"
-                              ? "bg-destructive/10 text-destructive"
-                              : "bg-secondary text-muted-foreground"
+                                ? "bg-destructive/10 text-destructive"
+                                : "bg-secondary text-muted-foreground"
                           }`}
                         >
                           {notification.icon}
@@ -217,7 +208,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                           </div>
                         </div>
                       </div>
-                    </m.div>
+                    </div>
                   ))}
                 </div>
               )}

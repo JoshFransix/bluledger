@@ -1,23 +1,22 @@
 "use client";
 
-import { m } from "framer-motion";
 import {
   Menu,
+  PanelLeft,
   Bell,
   Search,
   User,
   LogOut,
   Settings as SettingsIcon,
-  Calendar,
   UserPlus,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchModal } from "./SearchModal";
 import { NotificationPanel } from "./NotificationPanel";
-import { cn } from "@/lib/utils";
+import { Hint } from "./Hint";
 import { useAuth } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dropdown,
   DropdownTrigger,
@@ -30,10 +29,17 @@ import {
 
 interface NavbarProps {
   onMenuClick: () => void;
+  onToggleSidebar: () => void;
+  isSidebarCollapsed: boolean;
   title?: string;
 }
 
-export function Navbar({ onMenuClick, title = "Dashboard" }: NavbarProps) {
+export function Navbar({
+  onMenuClick,
+  onToggleSidebar,
+  isSidebarCollapsed,
+  title = "Dashboard",
+}: NavbarProps) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [showSearch, setShowSearch] = useState(false);
@@ -54,30 +60,32 @@ export function Navbar({ onMenuClick, title = "Dashboard" }: NavbarProps) {
     }
   };
 
-  // Handle keyboard shortcut for search (Cmd/Ctrl + K)
-  useState(() => {
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if (!e.metaKey && !e.ctrlKey) return;
+      if (e.key === "k") {
         e.preventDefault();
         setShowSearch(true);
+      } else if (e.key === "b") {
+        e.preventDefault();
+        onToggleSidebar();
       }
     };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onToggleSidebar]);
 
-    if (typeof window !== "undefined") {
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
-    }
-  });
+  const modifier =
+    typeof navigator !== "undefined" && navigator.platform.startsWith("Mac")
+      ? "⌘"
+      : "Ctrl ";
 
   return (
     <>
-      <m.header
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
+      <header
         className="h-16 bg-card/80 backdrop-blur-xl border-b border-border 
                  flex items-center justify-between px-4 lg:px-6
-                 sticky top-0 z-40 transition-colors duration-300"
+                 sticky top-0 z-40"
       >
         {/* Left Section */}
         <div className="flex items-center gap-4">
@@ -89,48 +97,57 @@ export function Navbar({ onMenuClick, title = "Dashboard" }: NavbarProps) {
             <Menu className="w-5 h-5" />
           </button>
 
+          <Hint
+            label={isSidebarCollapsed ? "Open sidebar" : "Close sidebar"}
+            keys={`${modifier}B`}
+            placement="bottom-start"
+          >
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-expanded={!isSidebarCollapsed}
+              aria-label="Sidebar"
+              className="-ml-2 hidden h-10 w-10 items-center justify-center rounded-lg text-muted-foreground
+                         transition-colors hover:bg-secondary hover:text-foreground lg:flex"
+            >
+              <PanelLeft className="h-5 w-5" />
+            </button>
+          </Hint>
+
           <h1 className="text-xl font-semibold hidden sm:block">{title}</h1>
         </div>
 
         {/* Center - Search */}
         <div className="flex-1 max-w-xl mx-4 hidden md:block">
-          <button onClick={() => setShowSearch(true)} className="w-full">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search transactions, reports..."
-                readOnly
-                className={cn(
-                  "w-full h-10 pl-10 pr-4 rounded-lg cursor-pointer",
-                  "bg-secondary/50 border border-border",
-                  "text-sm placeholder:text-muted-foreground",
-                  "hover:border-primary/50 transition-all duration-200"
-                )}
-              />
-              <kbd
-                className="absolute right-3 top-1/2 -translate-y-1/2 
-                            px-2 py-0.5 rounded text-xs font-mono
-                            bg-muted text-muted-foreground hidden lg:inline-block"
-              >
-                ⌘K
-              </kbd>
-            </div>
+          <button
+            type="button"
+            onClick={() => setShowSearch(true)}
+            className="flex h-10 w-full items-center gap-3 rounded-lg border border-border bg-secondary/50 px-3
+                       text-left text-sm text-muted-foreground transition-colors hover:border-primary/50"
+          >
+            <Search className="h-4 w-4 shrink-0" />
+            <span className="flex-1 truncate">
+              Search transactions, reports...
+            </span>
+            <kbd className="hidden rounded bg-muted px-2 py-0.5 font-sans text-xs lg:inline-block">
+              {modifier}K
+            </kbd>
           </button>
         </div>
 
         {/* Right Section */}
         <div className="flex items-center gap-2">
-          <m.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setShowNotifications(true)}
-            className="relative p-2.5 rounded-lg hover:bg-secondary transition-colors"
-            aria-label="Notifications"
-          >
-            <Bell className="w-5 h-5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full" />
-          </m.button>
+          <Hint label="Notifications">
+            <button
+              type="button"
+              onClick={() => setShowNotifications(true)}
+              className="relative p-2.5 rounded-lg hover:bg-secondary transition-colors"
+              aria-label="Notifications"
+            >
+              <Bell className="w-5 h-5" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full" />
+            </button>
+          </Hint>
 
           <ThemeToggle />
 
@@ -142,11 +159,11 @@ export function Navbar({ onMenuClick, title = "Dashboard" }: NavbarProps) {
             }}
           >
             <DropdownTrigger>
-              <m.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <button
+                type="button"
                 className="ml-2 flex items-center gap-2 p-1.5 pr-3 rounded-lg 
-                         hover:bg-secondary transition-colors outline-none"
+                         hover:bg-secondary transition-colors
+                         aria-expanded:scale-100! aria-expanded:opacity-100!"
               >
                 <Avatar
                   icon={<User className="w-4 h-4" />}
@@ -159,7 +176,7 @@ export function Navbar({ onMenuClick, title = "Dashboard" }: NavbarProps) {
                 <span className="font-medium text-sm hidden lg:block">
                   {user?.name || user?.email?.split("@")[0] || "User"}
                 </span>
-              </m.button>
+              </button>
             </DropdownTrigger>
             <DropdownMenu
               aria-label="User menu actions"
@@ -226,7 +243,7 @@ export function Navbar({ onMenuClick, title = "Dashboard" }: NavbarProps) {
             </DropdownMenu>
           </Dropdown>
         </div>
-      </m.header>
+      </header>
 
       {/* Search Modal */}
       <SearchModal isOpen={showSearch} onClose={() => setShowSearch(false)} />
